@@ -1,0 +1,7 @@
+# SmartAir simulator and floor-plan window
+# Install with: py -m pip install -r requirements.txt
+aiomqtt>=2.0
+paho-mqtt>=2.0
+numpy>=1.24
+matplotlib>=3.7
+python-dotenv>=1.0
