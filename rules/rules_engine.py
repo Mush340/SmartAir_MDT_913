@@ -1,0 +1,129 @@
+"""SmartAir rules engine (first version).
+
+Subscribes to metrics/+ and, for every reading:
+  - CO2 >= 850 ppm and fan off  -> fan ON  + WARNING alert
+  - CO2 <= 750 ppm and fan on   -> fan OFF
+  - CO2 >= 2000 ppm             -> CRITICAL alert (once, until it drops below 1900)
+  - temp > 30 C or RH outside 30-70 % -> comfort WARNING (once, until back in range)
+Between 750 and 850 ppm the fan keeps its state (hysteresis).
+
+Usage (from the rules folder):
+    py rules_engine.py
+
+Broker settings come from the .env file in the repo root:
+    MQTT_HOST, MQTT_PORT, RULES_USER and RULES_PASS (optional), MQTT_TLS=1 and MQTT_CA (optional)
+"""
+
+import asyncio
+import json
+import os
+import sys
+import time
+
+import aiomqtt
+from dotenv import load_dotenv
+
+CO2_ON = 850
+CO2_OFF = 750
+CO2_CRITICAL = 2000
+TEMP_MAX = 30.0
+RH_MIN, RH_MAX = 30.0, 70.0
+RESEND_AFTER_S = 15  # repeat a command if the room still hasn't acted on it
+
+REQUIRED = ("room", "ts", "co2", "temp", "rh", "occupied", "fan")
+
+
+def now_ms():
+    return int(time.time() * 1000)
+
+
+class RoomState:
+    def __init__(self):
+        self.last_cmd = None
+        self.last_cmd_time = 0.0
+        self.critical = False
+        self.comfort = False
+
+
+async def send_alert(client, room, level, kind, value, msg):
+    alert = {"room": room, "ts": now_ms(), "level": level, "type": kind, "value": value, "msg": msg}
+    await client.publish(f"alerts/{room}", json.dumps(alert), qos=1)
+    print(f"[{room}] ALERT {level} {kind}: {msg}")
+
+
+async def send_fan(client, room, state, action, reason, ref_ts):
+    if state.last_cmd == action and time.monotonic() - state.last_cmd_time < RESEND_AFTER_S:
+        return False  # already asked, give the room time to respond
+    cmd = {"cmd": action, "source": "rules", "reason": reason, "ts": now_ms(), "ref_ts": ref_ts}
+    await client.publish(f"actuators/{room}/fan", json.dumps(cmd), qos=1)
+    state.last_cmd, state.last_cmd_time = action, time.monotonic()
+    print(f"[{room}] fan {action} ({reason})")
+    return True
+
+
+async def handle_reading(client, states, topic_room, data):
+    room = data["room"]
+    s = states.setdefault(room, RoomState())
+    co2, fan = data["co2"], data["fan"]
+
+    if co2 >= CO2_ON and fan == 0:
+        if await send_fan(client, room, s, "ON", f"co2>={CO2_ON}", data["ts"]):
+            await send_alert(client, room, "WARNING", "co2_high", co2, f"CO2 above {CO2_ON} ppm")
+    elif co2 <= CO2_OFF and fan == 1:
+        reason = f"co2<={CO2_OFF}, room empty" if data["occupied"] == 0 else f"co2<={CO2_OFF}"
+        await send_fan(client, room, s, "OFF", reason, data["ts"])
+
+    if co2 >= CO2_CRITICAL and not s.critical:
+        s.critical = True
+        await send_alert(client, room, "CRITICAL", "co2_high", co2, f"CO2 above {CO2_CRITICAL} ppm")
+    elif co2 < CO2_CRITICAL - 100:
+        s.critical = False
+
+    uncomfortable = data["temp"] > TEMP_MAX or not (RH_MIN <= data["rh"] <= RH_MAX)
+    if uncomfortable and not s.comfort:
+        s.comfort = True
+        await send_alert(client, room, "WARNING", "comfort", data["temp"],
+                         f"temp {data['temp']} C, RH {data['rh']} %")
+    elif not uncomfortable:
+        s.comfort = False
+
+
+async def main():
+    load_dotenv()
+    tls = aiomqtt.TLSParameters(ca_certs=os.getenv("MQTT_CA")) if os.getenv("MQTT_TLS") == "1" else None
+    host = os.getenv("MQTT_HOST", "localhost")
+    port = int(os.getenv("MQTT_PORT", "1883"))
+    states = {}
+
+    while True:
+        try:
+            async with aiomqtt.Client(
+                hostname=host, port=port, identifier="rules-engine",
+                username=os.getenv("RULES_USER") or None, password=os.getenv("RULES_PASS") or None,
+                tls_params=tls,
+            ) as client:
+                await client.subscribe("metrics/+", qos=0)
+                print(f"Rules engine connected to {host}:{port}, watching metrics/+")
+                async for msg in client.messages:
+                    topic_room = msg.topic.value.split("/")[-1]
+                    try:
+                        data = json.loads(msg.payload)
+                        if not isinstance(data, dict) or not all(k in data for k in REQUIRED):
+                            raise ValueError("missing fields")
+                    except ValueError:
+                        await send_alert(client, topic_room, "INFO", "bad_payload", 0,
+                                         "reading could not be parsed")
+                        continue
+                    await handle_reading(client, states, topic_room, data)
+        except aiomqtt.MqttError as err:
+            print(f"Connection problem ({err}), retrying in 3 s")
+            await asyncio.sleep(3)
+
+
+if __name__ == "__main__":
+    if sys.platform.startswith("win"):
+        asyncio.set_event_loop_policy(asyncio.WindowsSelectorEventLoopPolicy())
+    try:
+        asyncio.run(main())
+    except KeyboardInterrupt:
+        print("Stopped.")
