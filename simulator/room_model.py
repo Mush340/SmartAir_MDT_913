@@ -91,3 +91,62 @@ class Room:
             "occupied": 1 if self.students > 0 else 0,
             "fan": self.fan,
         }
+
+
+# ---------- Generating a whole school ----------
+
+# The school's lesson slots. Each room teaches in some of them and is empty in others.
+LESSON_SLOTS = [
+    ("07:30", "08:15"), ("08:20", "09:05"), ("09:10", "09:55"),
+    ("10:20", "11:05"), ("11:10", "11:55"),
+    ("12:30", "13:15"), ("13:20", "14:05"),
+]
+WEAK_FAN_SHARE = 0.05   # about 1 room in 20 has an undersized fan
+
+
+def fan_ach_needed(students, volume_m3, target_rise_ppm=300):
+    """Total air changes per hour that hold an occupied room at about
+    420 + 300 = 720 ppm, i.e. just below the 750 ppm OFF threshold."""
+    gen_ppm_per_s = students * CO2_PER_STUDENT_M3S * 1e6 / volume_m3
+    return gen_ppm_per_s * 3600 / target_rise_ppm
+
+
+def make_room(index):
+    """Build room number `index` (1 = R001) with its own size, class sizes,
+    timetable, leakage and fan. The same index always gives the same room.
+    R001 stays the reference classroom used in the one-room tests."""
+    if index == 1:
+        return Room("R001", seed=1)
+    rng = random.Random(1000 + index)
+
+    volume = round(rng.uniform(150, 220))                 # m3
+    base_class = rng.randint(18, 30)
+
+    timetable = []
+    for start, end in LESSON_SLOTS:
+        if rng.random() < 0.8:                            # about 1 free period in 5
+            n = max(10, base_class + rng.randint(-2, 2))
+            timetable.append((start, end, n))
+    if not timetable:                                     # every room teaches at least once
+        timetable.append((*LESSON_SLOTS[0], base_class))
+
+    ach_closed = round(rng.uniform(0.6, 1.5), 2)
+    biggest = max(n for _, _, n in timetable)
+    needed = fan_ach_needed(biggest, volume)
+    if rng.random() < WEAK_FAN_SHARE:
+        fan_total = needed * rng.uniform(0.75, 0.9)       # cannot bring a full class below 750
+    else:
+        fan_total = needed * rng.uniform(1.05, 1.4)
+    ach_fan_extra = round(max(1.0, fan_total - ach_closed), 2)
+
+    return Room(
+        room_id=f"R{index:03d}",
+        volume_m3=volume,
+        ach_closed=ach_closed,
+        ach_fan_extra=ach_fan_extra,
+        timetable=timetable,
+        co2=rng.uniform(420, 480),
+        temp=rng.uniform(22.5, 23.8),
+        rh=rng.uniform(42, 50),
+        seed=index,
+    )

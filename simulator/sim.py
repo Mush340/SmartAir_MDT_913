@@ -8,6 +8,10 @@ Usage (from the simulator folder):
     py sim.py                  one room, real time
     py sim.py --speed 20       one room, the clock runs 20x faster
     py sim.py --start 07:20    start the simulated day at 07:20
+    py sim.py --rooms 200      R001 to R200, each with its own size, class and timetable
+
+With more than 3 rooms the per-reading lines are switched off and a summary
+line is printed every 30 seconds instead.
 
 Broker settings come from the .env file in the repo root:
     MQTT_HOST, MQTT_PORT, ROOM_PASS (optional), MQTT_TLS=1 and MQTT_CA (optional)
@@ -20,12 +24,19 @@ import os
 import sys
 import time
 
+import random
+import statistics
+
 import aiomqtt
 from dotenv import load_dotenv
 
-from room_model import Room, hhmm_to_s
+from room_model import hhmm_to_s, make_room
 
 INTERVAL_S = 5.0  # real seconds between readings
+SUMMARY_EVERY_S = 30
+
+# Counters shared by all rooms, for the summary line
+stats = {"connected": 0, "published": 0, "commands": 0, "latencies": []}
 
 
 class SimClock:
@@ -58,7 +69,7 @@ def load_config():
     }
 
 
-async def listen_for_commands(client, room):
+async def listen_for_commands(client, room, verbose):
     """Apply fan commands as they arrive and log the end-to-end latency."""
     async for msg in client.messages:
         recv_ms = time.time() * 1000
@@ -72,9 +83,14 @@ async def listen_for_commands(client, room):
             print(f"[{room.room_id}] ignored unknown command: {cmd}")
             continue
         room.fan = 1 if action == "ON" else 0
+        stats["commands"] += 1
         ref = cmd.get("ref_ts")
-        latency = f", latency {recv_ms - ref:.0f} ms" if isinstance(ref, (int, float)) else ""
-        print(f"[{room.room_id}] fan {action} from {cmd.get('source', '?')}{latency}")
+        latency = ""
+        if isinstance(ref, (int, float)):
+            stats["latencies"].append(recv_ms - ref)
+            latency = f", latency {recv_ms - ref:.0f} ms"
+        if verbose:
+            print(f"[{room.room_id}] fan {action} from {cmd.get('source', '?')}{latency}")
 
 
 async def publish_readings(client, room, clock, verbose):
@@ -92,6 +108,7 @@ async def publish_readings(client, room, clock, verbose):
         payload.update(room.reading())
         payload["sim_s"] = int(sim_now) % 86400   # simulated time of day, for plotting
         await client.publish(topic, json.dumps(payload), qos=0)
+        stats["published"] += 1
 
         if verbose:
             print(f"[{room.room_id}] {fmt_clock(sim_now)}  CO2 {payload['co2']:4d} ppm  "
@@ -109,6 +126,8 @@ async def run_room(room, cfg, clock, verbose):
         json.dumps({"room": room.room_id, "state": "offline", "ts": int(time.time() * 1000)}),
         qos=1, retain=True,
     )
+    # Spread the rooms over the 5 s interval so they don't all connect and publish at once
+    await asyncio.sleep(random.uniform(0, INTERVAL_S) if not verbose else 0)
     while True:
         try:
             async with aiomqtt.Client(
@@ -119,12 +138,15 @@ async def run_room(room, cfg, clock, verbose):
                 online = {"room": room.room_id, "state": "online", "ts": int(time.time() * 1000)}
                 await client.publish(status_topic, json.dumps(online), qos=1, retain=True)
                 await client.subscribe(f"actuators/{room.room_id}/fan", qos=1)
-                print(f"[{room.room_id}] connected to {cfg['host']}:{cfg['port']}")
+                stats["connected"] += 1
+                if verbose:
+                    print(f"[{room.room_id}] connected to {cfg['host']}:{cfg['port']}")
 
-                listener = asyncio.create_task(listen_for_commands(client, room))
+                listener = asyncio.create_task(listen_for_commands(client, room, verbose))
                 try:
                     await publish_readings(client, room, clock, verbose)
                 finally:
+                    stats["connected"] -= 1
                     listener.cancel()
                     try:
                         await listener
@@ -133,6 +155,22 @@ async def run_room(room, cfg, clock, verbose):
         except aiomqtt.MqttError as err:
             print(f"[{room.room_id}] connection problem ({err}), retrying in 3 s")
             await asyncio.sleep(3)
+
+
+async def print_summary(rooms, clock):
+    last_published, last_time = 0, time.monotonic()
+    while True:
+        await asyncio.sleep(SUMMARY_EVERY_S)
+        now = time.monotonic()
+        rate = (stats["published"] - last_published) / (now - last_time)
+        last_published, last_time = stats["published"], now
+        fans_on = sum(r.fan for r in rooms)
+        lat = stats["latencies"]
+        lat_text = f"median {statistics.median(lat):.0f} ms, max {max(lat):.0f} ms" if lat else "no commands yet"
+        stats["latencies"] = []
+        print(f"{fmt_clock(clock.now())}  rooms connected {stats['connected']}/{len(rooms)}  "
+              f"readings/s {rate:.1f}  fans on {fans_on}  fan commands {stats['commands']}  "
+              f"latency {lat_text}", flush=True)
 
 
 async def main():
@@ -144,12 +182,15 @@ async def main():
 
     cfg = load_config()
     clock = SimClock(args.start, args.speed)
-    rooms = [Room(f"R{i:03d}", seed=i) for i in range(1, args.rooms + 1)]
+    rooms = [make_room(i) for i in range(1, args.rooms + 1)]
     verbose = args.rooms <= 3
 
     print(f"Simulating {len(rooms)} room(s) at {args.speed}x speed, starting {args.start}. "
           f"Press Ctrl+C to stop.")
-    await asyncio.gather(*(run_room(r, cfg, clock, verbose) for r in rooms))
+    tasks = [run_room(r, cfg, clock, verbose) for r in rooms]
+    if not verbose:
+        tasks.append(print_summary(rooms, clock))
+    await asyncio.gather(*tasks)
 
 
 if __name__ == "__main__":
