@@ -13,6 +13,7 @@ Usage (from the repo's top folder):
     py run_all.py --speed 20              1 room, clock 20x faster
     py run_all.py --rooms 200 --speed 20  200 rooms
     py run_all.py --start 07:25           start the simulated day at 07:25
+    py run_all.py --rooms 200 --faults 3  three rooms get a broken fan
     py run_all.py --no-window             skip the floor-plan window
 """
 
@@ -59,6 +60,7 @@ def main():
     parser.add_argument("--rooms", type=int, default=1)
     parser.add_argument("--speed", type=float, default=1.0)
     parser.add_argument("--start", default="07:00")
+    parser.add_argument("--faults", type=int, default=0, help="rooms with a broken fan")
     parser.add_argument("--no-window", action="store_true", help="do not open the floor-plan window")
     args = parser.parse_args()
 
@@ -68,7 +70,7 @@ def main():
     time.sleep(1.5)  # let the subscribers connect before the first reading
     procs.append(("sim", start("sim", "simulator", "sim.py",
                                ["--rooms", str(args.rooms), "--speed", str(args.speed),
-                                "--start", args.start])))
+                                "--start", args.start, "--faults", str(args.faults)])))
 
     print(f"SmartAir running: {args.rooms} room(s), speed {args.speed}x. "
           f"Press Ctrl+C or close the window to stop.", flush=True)
