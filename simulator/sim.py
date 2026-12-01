@@ -9,6 +9,10 @@ Usage (from the simulator folder):
     py sim.py --speed 20       one room, the clock runs 20x faster
     py sim.py --start 07:20    start the simulated day at 07:20
     py sim.py --rooms 200      R001 to R200, each with its own size, class and timetable
+    py sim.py --rooms 200 --faults 3   three rooms (chosen at random, always the same) get a broken fan
+
+Every room is first run silently from 06:00 up to the start time, so a
+simulation started mid-day begins with realistic CO2 levels and fan states.
 
 With more than 3 rooms the per-reading lines are switched off and a summary
 line is printed every 30 seconds instead.
@@ -30,7 +34,7 @@ import statistics
 import aiomqtt
 from dotenv import load_dotenv
 
-from room_model import hhmm_to_s, make_room
+from room_model import hhmm_to_s, make_room, warm_up
 
 INTERVAL_S = 5.0  # real seconds between readings
 SUMMARY_EVERY_S = 30
@@ -178,12 +182,24 @@ async def main():
     parser.add_argument("--rooms", type=int, default=1, help="number of rooms (default 1)")
     parser.add_argument("--speed", type=float, default=1.0, help="clock speed, 1 = real time")
     parser.add_argument("--start", default="07:00", help="simulated start time HH:MM")
+    parser.add_argument("--faults", type=int, default=0,
+                        help="number of rooms with a broken fan (default 0)")
     args = parser.parse_args()
 
     cfg = load_config()
-    clock = SimClock(args.start, args.speed)
-    rooms = [make_room(i) for i in range(1, args.rooms + 1)]
+    broken = set()
+    if args.faults > 0 and args.rooms > 1:
+        candidates = range(2, args.rooms + 1)              # R001 stays the healthy reference room
+        broken = set(random.Random(7).sample(candidates, min(args.faults, len(candidates))))
+    rooms = [make_room(i, fan_broken=i in broken) for i in range(1, args.rooms + 1)]
     verbose = args.rooms <= 3
+
+    start_s = hhmm_to_s(args.start)
+    for room in rooms:
+        warm_up(room, start_s)
+    if broken:
+        print("Rooms with a broken fan: " + ", ".join(f"R{i:03d}" for i in sorted(broken)))
+    clock = SimClock(args.start, args.speed)
 
     print(f"Simulating {len(rooms)} room(s) at {args.speed}x speed, starting {args.start}. "
           f"Press Ctrl+C to stop.")
