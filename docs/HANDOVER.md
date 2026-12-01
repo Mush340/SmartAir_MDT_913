@@ -26,34 +26,101 @@ Deadlines: final report on **5 December**, presentation and live demo on **6 Dec
 | `rules/rules_engine.py` | Reads every reading, sends fan ON/OFF commands and alerts |
 | `run_all.py` | Starts the rules engine, the floor plan and the simulator together |
 | `run.bat` | Double-click shortcut for `run_all.py` (1 room, 20x speed) |
+| `watch.bat` | Double-click to see every raw MQTT message on the local broker |
 | `docker-compose.yml` | The Docker stack. For now it only has the Mosquitto broker |
 | `broker/mosquitto.conf` | Mosquitto settings. Anonymous access on port 1883 for now |
 | `dashboards/nodered_test_flow.json` | Node-RED test flow: shows readings and alerts, plus manual fan ON/OFF buttons for R001 |
 | `.env.example` | Template for the settings file. Copy it to `.env` and fill it in |
 
-**Status:** one room works end to end. I tested it on the public broker `broker.emqx.io`: the rules engine switches the fan at 850/750 and the room reports a command latency of about 3 to 5 ms. I'm installing Docker now so we can move to our own Mosquitto on `localhost:1883`. Logins, the ACL and TLS get switched on later, before the security tests. The next step on my side is varying the 200 rooms (sizes, class sizes, timetables) so they don't all behave the same.
+**Status:** one room works end to end on our own Mosquitto broker, running in Docker on `localhost:1883`. The rules engine switches the fan at 850/750 and the room reports a command latency of about 3 to 5 ms. Logins, the ACL and TLS get switched on later, before the security tests. The next step on my side is varying the 200 rooms (sizes, class sizes, timetables) so they don't all behave the same.
 
 One addition to the spec: each reading also carries `sim_s`, the simulated time of day in seconds, so the plots can follow the school timetable. Telegraf can store it or ignore it.
 
-## 3. How to run it on your laptop
+## 3. First-time setup on your laptop
+
+All commands below run in a Command Prompt opened from the repo's top folder. In GitHub Desktop: **Repository → Open in Command Prompt**.
+
+### 3.1 Get the code and the Python libraries
 
 1. Accept the GitHub invite, then in GitHub Desktop click **Fetch origin** and **Pull origin** to get everything.
-2. Install **Python 3.10 or newer**, then in a Command Prompt opened from the repo (GitHub Desktop: **Repository → Open in Command Prompt**):
+2. If the repo is inside OneDrive, right-click the repo folder in File Explorer and choose **Always keep on this device**. Docker can't read files that OneDrive keeps online only.
+3. Install **Python 3.10 or newer**, then:
    ```
    cd simulator
    py -m pip install -r requirements.txt
+   cd ..
    ```
-3. In the repo's top folder, make your own settings file:
+
+### 3.2 Install Docker Desktop
+
+1. Download **Docker Desktop for Windows** from docker.com and run the installer. Keep **Use WSL 2** ticked. It needs administrator rights and usually a restart.
+2. If it complains about virtualization, it has to be enabled in the BIOS.
+3. Open Docker Desktop and wait until the engine shows as running (green, bottom left).
+4. Optional: **Settings → General → Start Docker Desktop when you sign in**, so you don't have to open it every time.
+
+### 3.3 Start the Mosquitto broker
+
+1. Check that `broker\mosquitto.conf` exists as a **file**:
    ```
-   copy .env.example .env
+   dir broker
    ```
-   Open `.env` in Notepad and set `MQTT_HOST=broker.emqx.io` (or `localhost` once Docker and Mosquitto are running). Leave all usernames and passwords empty for now. `.env` never goes to GitHub, so each of us keeps our own.
-4. Double-click `run.bat`, or run `py run_all.py --speed 20` from the top folder. The floor-plan window opens, and after about a minute the R001 tile turns amber, then red, then gets a blue outline when the fan switches on. Close the window or press Ctrl+C to stop.
-5. To watch the raw messages, use MQTTX. Desktop app: `mqtt://broker.emqx.io`, port 1883. Web version at mqttx.app: `wss://broker.emqx.io`, port 8084, path `/mqtt`. Subscribe to `metrics/+`, `actuators/+/fan`, `alerts/+` and `status/+`.
+   You should see `mosquitto.conf` with a size of about 500 bytes. If it shows `<DIR>` next to it, or is missing, see "If something goes wrong" below.
+2. Start the broker:
+   ```
+   docker compose up -d
+   ```
+   The first time, this downloads the `eclipse-mosquitto:2` image.
+3. Check it's running:
+   ```
+   docker ps
+   ```
+   You should see `smartair-mosquitto` with `0.0.0.0:1883->1883/tcp`. It also appears in Docker Desktop under **Containers** with a green dot.
+
+### 3.4 Make your settings file
+
+```
+copy .env.example .env
+```
+
+Open `.env` in Notepad and make sure it has `MQTT_HOST=localhost` and `MQTT_PORT=1883`. Leave all usernames and passwords **empty** for now. `.env` is git-ignored, so it never goes to GitHub and each of us keeps our own. Editing it won't show up as a change in GitHub Desktop, which is correct.
+
+### 3.5 Run the one-room test
+
+1. Double-click **`watch.bat`**. It opens a window that prints every MQTT message on the broker. It waits quietly until data arrives.
+2. Double-click **`run.bat`** (or run `py run_all.py --speed 20`).
+
+What you should see:
+- The simulator's first line says `[R001] connected to localhost:1883`.
+- The floor-plan window shows the R001 tile. About a minute in, the lesson starts and the tile goes amber, then red, then gets a blue outline and "FAN" when the fan switches on, then back to green.
+- The watch window shows a `metrics/R001` reading every 5 s, `status/R001` online at the start, and `actuators/R001/fan` and `alerts/R001` when the fan switches.
+- In Docker Desktop, click the container to see its log. Each client appears as it connects: `R001`, `rules-engine`, `floorplan-...`, and an `auto-...` client for `watch.bat`. Windows programs show the address `172.18.0.1`, which is how Docker sees the host.
+
+To stop, close the floor-plan window or press Ctrl+C. The broker keeps running in the background. `docker compose down` stops it.
+
+For MQTTX, use the **desktop app** with `mqtt://localhost`, port 1883. The web version (mqttx.app) can't connect to the local broker, because Mosquitto has no WebSocket listener yet.
+
+### 3.6 After restarting the laptop
+
+1. Open Docker Desktop and wait for it to show running. The Mosquitto container starts by itself.
+2. Pull any new changes in GitHub Desktop.
+3. Double-click `run.bat` (and `watch.bat` if you want the raw messages).
+
+If the simulator keeps printing "connection problem", the broker isn't up. Run `docker compose up -d` from the top folder.
+
+### 3.7 If something goes wrong
+
+| Problem | Cause and fix |
+| --- | --- |
+| `docker compose up` fails with "not a directory: Are you trying to mount a directory onto a file" | `broker\mosquitto.conf` was missing, so Docker created an empty **folder** with that name. Run `docker compose down`, then `rmdir broker\mosquitto.conf`, put the real file back (pull it from GitHub), check with `dir broker`, then `docker compose up -d` again. Don't commit the folder if it appears in GitHub Desktop. |
+| The file shows as `mosquitto.conf.txt` | Windows added `.txt`. Run `ren broker\mosquitto.conf.txt mosquitto.conf`. |
+| `docker` is not recognized | Close the Command Prompt and open a new one. The installer only updates the PATH for new windows. |
+| Port 1883 is already in use | Something else on the laptop uses it, often Mosquitto installed directly on Windows. Stop that service. |
+| `watch.bat` says the container isn't running | Docker Desktop isn't open yet, or the broker was stopped. Open Docker Desktop, or run `docker compose up -d`. |
+| `protocol error` lines in the Mosquitto log | Something connected to port 1883 with WebSocket instead of plain MQTT, for example MQTTX set to `ws://`. Harmless, the broker just refuses it. |
 
 ## 4. What you need to do
 
-1. **Install Docker Desktop** (with WSL 2), then from the repo's top folder run `docker compose up -d`. `docker ps` should list `smartair-mosquitto`.
+1. **Get the broker running on your laptop** by following section 3 above, and run the one-room test so you can see the data your side will receive.
 2. **Add InfluxDB, Telegraf and Grafana to `docker-compose.yml`** as new services next to `mosquitto`, so the whole stack starts with one command.
    - InfluxDB 2.x with an organisation, a bucket called `smartair` and an API token. The token goes in `.env` as `INFLUX_TOKEN`, never in the compose file.
    - Telegraf reads `metrics/+`, `alerts/+` and `status/+` and writes to InfluxDB, using the measurements and fields in section "InfluxDB and Grafana" of the spec. Use `json_v2` with the timestamp taken from `ts` in milliseconds.
@@ -62,7 +129,7 @@ One addition to the spec: each reading also carries `sim_s`, the simulated time 
 4. **Node-RED** (if you're taking it): import `dashboards/nodered_test_flow.json` to check the data, then build the manual fan control from it.
 5. **Commit small and often**, and only inside your own folders (`storage/`, `dashboards/`). Changes to shared files (`docker-compose.yml`, the spec, the README) we agree on first.
 
-You can build and test Grafana before the 200 rooms are ready. Run `run.bat` for one room, or publish a few hand-made readings from MQTTX to `metrics/R002`, `metrics/R003` and so on, in the format shown in the spec.
+You can build and test Grafana before the 200 rooms are ready. Run `run.bat` for one room, or publish a few hand-made readings from the MQTTX desktop app to `metrics/R002`, `metrics/R003` and so on, in the format shown in the spec.
 
 ## 5. Open points to decide together
 
@@ -75,7 +142,9 @@ You can build and test Grafana before the 200 rooms are ready. Run `run.bat` for
 
 - `docs/INTERFACE_SPEC.md` is the agreed contract. Do not rename topics, change JSON field names or change the room ID format (`R001` to `R200`). The simulator and rules engine depend on them.
 - On/off values (`fan`, `occupied`) are integers 0 or 1, not booleans. `ts` is Unix time in milliseconds.
-- Inside Docker Compose, services reach the broker by its service name: Telegraf and Node-RED should use `tcp://mosquitto:1883`, not `localhost`. From the Windows host, the scripts and MQTTX use `localhost:1883`.
+- Inside Docker Compose, services reach the broker by its service name: Telegraf and Node-RED (if run in Docker) should use `tcp://mosquitto:1883`, not `localhost`. From the Windows host, the Python scripts and MQTTX use `localhost:1883`.
+- The current `docker-compose.yml` has one service, `mosquitto` (image `eclipse-mosquitto:2`, container name `smartair-mosquitto`, port 1883, config bind-mounted read-only from `./broker/mosquitto.conf`, data in the named volume `mosquitto-data`, `restart: unless-stopped`). New services are added alongside it in the same file.
+- The repo lives inside OneDrive on Musharraf's laptop. Bind-mounted files must exist locally ("Always keep on this device"), or Docker mounts fail.
 - The broker currently allows anonymous connections on 1883 only. The TLS listener on 8883, the password file and the `%u` pattern ACL described in the spec come later, so leave TLS settings out of Telegraf for now.
 - Secrets (passwords, the InfluxDB token) belong in `.env`, which is git-ignored. `docker-compose.yml` can read them as `${VARIABLE}`.
 - Bashayer owns `storage/` and `dashboards/`. Musharraf owns `simulator/`, `rules/` and `broker/`.
