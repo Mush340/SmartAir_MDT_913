@@ -1,0 +1,1401 @@
+{
+ "uid": "smartair-overview",
+ "title": "SmartAir: school overview",
+ "tags": [
+  "smartair"
+ ],
+ "timezone": "browser",
+ "schemaVersion": 39,
+ "version": 1,
+ "refresh": "5s",
+ "time": {
+  "from": "now-1h",
+  "to": "now"
+ },
+ "timepicker": {
+  "refresh_intervals": [
+   "5s",
+   "10s",
+   "30s",
+   "1m"
+  ]
+ },
+ "templating": {
+  "list": [
+   {
+    "name": "room",
+    "label": "Room",
+    "type": "query",
+    "datasource": {
+     "type": "influxdb",
+     "uid": "smartair-influx"
+    },
+    "refresh": 2,
+    "sort": 1,
+    "current": {
+     "text": "R001",
+     "value": "R001"
+    },
+    "query": "import \"influxdata/influxdb/schema\"\nschema.measurementTagValues(bucket: \"smartair\", measurement: \"room_metrics\", tag: \"room\")",
+    "definition": "room tag values"
+   }
+  ]
+ },
+ "annotations": {
+  "list": []
+ },
+ "panels": [
+  {
+   "id": 1,
+   "type": "stat",
+   "title": "Rooms reporting",
+   "datasource": {
+    "type": "influxdb",
+    "uid": "smartair-influx"
+   },
+   "gridPos": {
+    "x": 0,
+    "y": 0,
+    "w": 4,
+    "h": 4
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "influxdb",
+      "uid": "smartair-influx"
+     },
+     "query": "from(bucket: \"smartair\")\n  |> range(start: -1m)\n  |> filter(fn: (r) => r._measurement == \"room_metrics\" and r._field == \"co2\")\n  |> group(columns: [\"room\"]) |> last() |> group() |> count()"
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "color": {
+      "mode": "thresholds"
+     },
+     "thresholds": {
+      "mode": "absolute",
+      "steps": [
+       {
+        "color": "blue",
+        "value": null
+       }
+      ]
+     },
+     "decimals": 0
+    },
+    "overrides": []
+   },
+   "options": {
+    "reduceOptions": {
+     "calcs": [
+      "lastNotNull"
+     ],
+     "fields": "",
+     "values": false
+    },
+    "colorMode": "background",
+    "graphMode": "none",
+    "textMode": "value"
+   }
+  },
+  {
+   "id": 2,
+   "type": "stat",
+   "title": "Fans running",
+   "datasource": {
+    "type": "influxdb",
+    "uid": "smartair-influx"
+   },
+   "gridPos": {
+    "x": 4,
+    "y": 0,
+    "w": 4,
+    "h": 4
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "influxdb",
+      "uid": "smartair-influx"
+     },
+     "query": "from(bucket: \"smartair\")\n  |> range(start: -2m)\n  |> filter(fn: (r) => r._measurement == \"room_metrics\" and r._field == \"fan\")\n  |> last()\n  |> group(columns: [\"_field\"])\n  |> sum()"
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "color": {
+      "mode": "thresholds"
+     },
+     "thresholds": {
+      "mode": "absolute",
+      "steps": [
+       {
+        "color": "blue",
+        "value": null
+       }
+      ]
+     },
+     "decimals": 0
+    },
+    "overrides": []
+   },
+   "options": {
+    "reduceOptions": {
+     "calcs": [
+      "lastNotNull"
+     ],
+     "fields": "",
+     "values": false
+    },
+    "colorMode": "background",
+    "graphMode": "none",
+    "textMode": "value"
+   },
+   "description": "Rooms whose latest reading has fan = 1 (a broken-fan room also reports 1)"
+  },
+  {
+   "id": 3,
+   "type": "stat",
+   "title": "Average CO2 (ppm)",
+   "datasource": {
+    "type": "influxdb",
+    "uid": "smartair-influx"
+   },
+   "gridPos": {
+    "x": 8,
+    "y": 0,
+    "w": 4,
+    "h": 4
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "influxdb",
+      "uid": "smartair-influx"
+     },
+     "query": "from(bucket: \"smartair\")\n  |> range(start: -2m)\n  |> filter(fn: (r) => r._measurement == \"room_metrics\" and r._field == \"co2\")\n  |> last()\n  |> group(columns: [\"_field\"])\n  |> mean()"
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "color": {
+      "mode": "thresholds"
+     },
+     "thresholds": {
+      "mode": "absolute",
+      "steps": [
+       {
+        "color": "green",
+        "value": null
+       },
+       {
+        "color": "orange",
+        "value": 850
+       },
+       {
+        "color": "red",
+        "value": 2000
+       }
+      ]
+     },
+     "decimals": 0
+    },
+    "overrides": []
+   },
+   "options": {
+    "reduceOptions": {
+     "calcs": [
+      "lastNotNull"
+     ],
+     "fields": "",
+     "values": false
+    },
+    "colorMode": "background",
+    "graphMode": "none",
+    "textMode": "value"
+   }
+  },
+  {
+   "id": 4,
+   "type": "stat",
+   "title": "Rooms above 850 ppm",
+   "datasource": {
+    "type": "influxdb",
+    "uid": "smartair-influx"
+   },
+   "gridPos": {
+    "x": 12,
+    "y": 0,
+    "w": 4,
+    "h": 4
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "influxdb",
+      "uid": "smartair-influx"
+     },
+     "query": "from(bucket: \"smartair\")\n  |> range(start: -2m)\n  |> filter(fn: (r) => r._measurement == \"room_metrics\" and r._field == \"co2\")\n  |> last()\n  |> group(columns: [\"_field\"])\n  |> filter(fn: (r) => r._value >= 850.0 and r._value < 2000.0) |> group() |> count()"
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "color": {
+      "mode": "thresholds"
+     },
+     "thresholds": {
+      "mode": "absolute",
+      "steps": [
+       {
+        "color": "green",
+        "value": null
+       },
+       {
+        "color": "orange",
+        "value": 1
+       }
+      ]
+     },
+     "decimals": 0,
+     "noValue": "0"
+    },
+    "overrides": []
+   },
+   "options": {
+    "reduceOptions": {
+     "calcs": [
+      "lastNotNull"
+     ],
+     "fields": "",
+     "values": false
+    },
+    "colorMode": "background",
+    "graphMode": "none",
+    "textMode": "value"
+   },
+   "description": "WARNING band"
+  },
+  {
+   "id": 5,
+   "type": "stat",
+   "title": "Rooms CRITICAL (>=2000)",
+   "datasource": {
+    "type": "influxdb",
+    "uid": "smartair-influx"
+   },
+   "gridPos": {
+    "x": 16,
+    "y": 0,
+    "w": 4,
+    "h": 4
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "influxdb",
+      "uid": "smartair-influx"
+     },
+     "query": "from(bucket: \"smartair\")\n  |> range(start: -2m)\n  |> filter(fn: (r) => r._measurement == \"room_metrics\" and r._field == \"co2\")\n  |> last()\n  |> group(columns: [\"_field\"])\n  |> filter(fn: (r) => r._value >= 2000.0) |> group() |> count()"
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "color": {
+      "mode": "thresholds"
+     },
+     "thresholds": {
+      "mode": "absolute",
+      "steps": [
+       {
+        "color": "green",
+        "value": null
+       },
+       {
+        "color": "red",
+        "value": 1
+       }
+      ]
+     },
+     "decimals": 0,
+     "noValue": "0"
+    },
+    "overrides": []
+   },
+   "options": {
+    "reduceOptions": {
+     "calcs": [
+      "lastNotNull"
+     ],
+     "fields": "",
+     "values": false
+    },
+    "colorMode": "background",
+    "graphMode": "none",
+    "textMode": "value"
+   }
+  },
+  {
+   "id": 6,
+   "type": "stat",
+   "title": "Devices offline",
+   "datasource": {
+    "type": "influxdb",
+    "uid": "smartair-influx"
+   },
+   "gridPos": {
+    "x": 20,
+    "y": 0,
+    "w": 4,
+    "h": 4
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "influxdb",
+      "uid": "smartair-influx"
+     },
+     "query": "from(bucket: \"smartair\")\n  |> range(start: -1h)\n  |> filter(fn: (r) => r._measurement == \"room_status\" and r._field == \"state\")\n  |> group(columns: [\"room\"]) |> last()\n  |> filter(fn: (r) => r._value == \"offline\") |> group() |> count()"
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "color": {
+      "mode": "thresholds"
+     },
+     "thresholds": {
+      "mode": "absolute",
+      "steps": [
+       {
+        "color": "green",
+        "value": null
+       },
+       {
+        "color": "red",
+        "value": 1
+       }
+      ]
+     },
+     "decimals": 0,
+     "noValue": "0"
+    },
+    "overrides": []
+   },
+   "options": {
+    "reduceOptions": {
+     "calcs": [
+      "lastNotNull"
+     ],
+     "fields": "",
+     "values": false
+    },
+    "colorMode": "background",
+    "graphMode": "none",
+    "textMode": "value"
+   }
+  },
+  {
+   "id": 7,
+   "type": "table",
+   "title": "School overview: all rooms, worst CO2 first",
+   "datasource": {
+    "type": "influxdb",
+    "uid": "smartair-influx"
+   },
+   "gridPos": {
+    "x": 0,
+    "y": 4,
+    "w": 12,
+    "h": 12
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "influxdb",
+      "uid": "smartair-influx"
+     },
+     "query": "from(bucket: \"smartair\")\n  |> range(start: -2m)\n  |> filter(fn: (r) => r._measurement == \"room_metrics\" and contains(value: r._field, set: [\"co2\",\"temp\",\"rh\",\"fan\",\"occupied\"]))\n  |> group(columns: [\"room\",\"_field\"]) |> last()\n  |> keep(columns: [\"room\",\"_field\",\"_value\"])\n  |> pivot(rowKey: [\"room\"], columnKey: [\"_field\"], valueColumn: \"_value\")\n  |> group()\n  |> sort(columns: [\"co2\"], desc: true)"
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "custom": {
+      "align": "auto",
+      "filterable": true
+     }
+    },
+    "overrides": [
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "co2"
+      },
+      "properties": [
+       {
+        "id": "custom.cellOptions",
+        "value": {
+         "type": "color-background"
+        }
+       },
+       {
+        "id": "thresholds",
+        "value": {
+         "mode": "absolute",
+         "steps": [
+          {
+           "color": "green",
+           "value": null
+          },
+          {
+           "color": "orange",
+           "value": 850
+          },
+          {
+           "color": "red",
+           "value": 2000
+          }
+         ]
+        }
+       },
+       {
+        "id": "color",
+        "value": {
+         "mode": "thresholds"
+        }
+       },
+       {
+        "id": "decimals",
+        "value": 0
+       },
+       {
+        "id": "displayName",
+        "value": "CO2 ppm"
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "temp"
+      },
+      "properties": [
+       {
+        "id": "decimals",
+        "value": 1
+       },
+       {
+        "id": "unit",
+        "value": "celsius"
+       },
+       {
+        "id": "displayName",
+        "value": "Temp"
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "rh"
+      },
+      "properties": [
+       {
+        "id": "decimals",
+        "value": 0
+       },
+       {
+        "id": "unit",
+        "value": "percent"
+       },
+       {
+        "id": "displayName",
+        "value": "Humidity"
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "fan"
+      },
+      "properties": [
+       {
+        "id": "mappings",
+        "value": [
+         {
+          "type": "value",
+          "options": {
+           "0": {
+            "text": "off"
+           },
+           "1": {
+            "text": "ON",
+            "color": "blue"
+           }
+          }
+         }
+        ]
+       },
+       {
+        "id": "custom.cellOptions",
+        "value": {
+         "type": "color-text"
+        }
+       },
+       {
+        "id": "displayName",
+        "value": "Fan"
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "occupied"
+      },
+      "properties": [
+       {
+        "id": "mappings",
+        "value": [
+         {
+          "type": "value",
+          "options": {
+           "0": {
+            "text": "empty"
+           },
+           "1": {
+            "text": "occupied"
+           }
+          }
+         }
+        ]
+       },
+       {
+        "id": "displayName",
+        "value": "Occupancy"
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "room"
+      },
+      "properties": [
+       {
+        "id": "displayName",
+        "value": "Room"
+       }
+      ]
+     }
+    ]
+   },
+   "options": {
+    "showHeader": true,
+    "cellHeight": "sm"
+   },
+   "description": "One row per room (latest reading). Click a column header to sort, use the filter icon to search a room."
+  },
+  {
+   "id": 8,
+   "type": "timeseries",
+   "title": "School CO2 history (mean and worst room)",
+   "datasource": {
+    "type": "influxdb",
+    "uid": "smartair-influx"
+   },
+   "gridPos": {
+    "x": 12,
+    "y": 4,
+    "w": 12,
+    "h": 6
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "influxdb",
+      "uid": "smartair-influx"
+     },
+     "query": "from(bucket: \"smartair\")\n  |> range(start: v.timeRangeStart, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r._measurement == \"room_metrics\" and r._field == \"co2\")\n  |> group() |> aggregateWindow(every: v.windowPeriod, fn: mean, createEmpty: false)\n  |> set(key: \"_field\", value: \"mean\")"
+    },
+    {
+     "refId": "B",
+     "datasource": {
+      "type": "influxdb",
+      "uid": "smartair-influx"
+     },
+     "query": "from(bucket: \"smartair\")\n  |> range(start: v.timeRangeStart, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r._measurement == \"room_metrics\" and r._field == \"co2\")\n  |> group() |> aggregateWindow(every: v.windowPeriod, fn: max, createEmpty: false)\n  |> set(key: \"_field\", value: \"worst room\")"
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "ppm",
+     "custom": {
+      "lineWidth": 2,
+      "fillOpacity": 8,
+      "thresholdsStyle": {
+       "mode": "line"
+      }
+     },
+     "thresholds": {
+      "mode": "absolute",
+      "steps": [
+       {
+        "color": "transparent",
+        "value": null
+       },
+       {
+        "color": "orange",
+        "value": 850
+       },
+       {
+        "color": "red",
+        "value": 2000
+       }
+      ]
+     }
+    },
+    "overrides": [
+     {
+      "matcher": {
+       "id": "byFrameRefID",
+       "options": "B"
+      },
+      "properties": [
+       {
+        "id": "displayName",
+        "value": "Worst room"
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byFrameRefID",
+       "options": "A"
+      },
+      "properties": [
+       {
+        "id": "displayName",
+        "value": "School average"
+       }
+      ]
+     }
+    ]
+   },
+   "options": {
+    "legend": {
+     "displayMode": "list",
+     "placement": "bottom"
+    },
+    "tooltip": {
+     "mode": "multi"
+    }
+   }
+  },
+  {
+   "id": 9,
+   "type": "timeseries",
+   "title": "Rooms in alert over time (>=850 ppm) and fans running",
+   "datasource": {
+    "type": "influxdb",
+    "uid": "smartair-influx"
+   },
+   "gridPos": {
+    "x": 12,
+    "y": 10,
+    "w": 12,
+    "h": 6
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "influxdb",
+      "uid": "smartair-influx"
+     },
+     "query": "from(bucket: \"smartair\")\n  |> range(start: v.timeRangeStart, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r._measurement == \"room_metrics\" and r._field == \"co2\")\n  |> aggregateWindow(every: v.windowPeriod, fn: max, createEmpty: false)\n  |> filter(fn: (r) => r._value >= 850.0)\n  |> group(columns: [\"_time\"]) |> count() |> group()\n  |> map(fn: (r) => ({_time: r._time, _value: r._value, _field: \"rooms >= 850 ppm\"}))\n  |> sort(columns: [\"_time\"])"
+    },
+    {
+     "refId": "B",
+     "datasource": {
+      "type": "influxdb",
+      "uid": "smartair-influx"
+     },
+     "query": "from(bucket: \"smartair\")\n  |> range(start: v.timeRangeStart, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r._measurement == \"room_metrics\" and r._field == \"fan\")\n  |> aggregateWindow(every: v.windowPeriod, fn: max, createEmpty: false)\n  |> group(columns: [\"_time\"]) |> sum() |> group()\n  |> map(fn: (r) => ({_time: r._time, _value: r._value, _field: \"fans on\"}))\n  |> sort(columns: [\"_time\"])"
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "decimals": 0,
+     "custom": {
+      "lineWidth": 2,
+      "fillOpacity": 10
+     }
+    },
+    "overrides": [
+     {
+      "matcher": {
+       "id": "byFrameRefID",
+       "options": "B"
+      },
+      "properties": [
+       {
+        "id": "displayName",
+        "value": "Fans on"
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byFrameRefID",
+       "options": "A"
+      },
+      "properties": [
+       {
+        "id": "displayName",
+        "value": "Rooms >= 850 ppm"
+       }
+      ]
+     }
+    ]
+   },
+   "options": {
+    "legend": {
+     "displayMode": "list",
+     "placement": "bottom"
+    },
+    "tooltip": {
+     "mode": "multi"
+    }
+   }
+  },
+  {
+   "id": 10,
+   "type": "table",
+   "title": "Active alerts (last hour, newest first)",
+   "datasource": {
+    "type": "influxdb",
+    "uid": "smartair-influx"
+   },
+   "gridPos": {
+    "x": 0,
+    "y": 16,
+    "w": 12,
+    "h": 9
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "influxdb",
+      "uid": "smartair-influx"
+     },
+     "query": "from(bucket: \"smartair\")\n  |> range(start: -1h)\n  |> filter(fn: (r) => r._measurement == \"alerts\" and r._field == \"msg\")\n  |> group() |> sort(columns: [\"_time\"], desc: true) |> limit(n: 200)\n  |> keep(columns: [\"_time\",\"room\",\"level\",\"type\",\"_value\"])"
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "custom": {
+      "filterable": true
+     }
+    },
+    "overrides": [
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "level"
+      },
+      "properties": [
+       {
+        "id": "mappings",
+        "value": [
+         {
+          "type": "value",
+          "options": {
+           "CRITICAL": {
+            "color": "red",
+            "index": 0
+           },
+           "WARNING": {
+            "color": "orange",
+            "index": 1
+           }
+          }
+         }
+        ]
+       },
+       {
+        "id": "custom.cellOptions",
+        "value": {
+         "type": "color-background"
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "_value"
+      },
+      "properties": [
+       {
+        "id": "displayName",
+        "value": "Message"
+       }
+      ]
+     }
+    ]
+   },
+   "options": {
+    "showHeader": true,
+    "cellHeight": "sm"
+   },
+   "description": "Every alert published on alerts/<room>. Broken-fan rooms reach CRITICAL here."
+  },
+  {
+   "id": 11,
+   "type": "table",
+   "title": "Device status (offline first)",
+   "datasource": {
+    "type": "influxdb",
+    "uid": "smartair-influx"
+   },
+   "gridPos": {
+    "x": 12,
+    "y": 16,
+    "w": 12,
+    "h": 9
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "influxdb",
+      "uid": "smartair-influx"
+     },
+     "query": "from(bucket: \"smartair\")\n  |> range(start: -6h)\n  |> filter(fn: (r) => r._measurement == \"room_status\" and r._field == \"state\")\n  |> group(columns: [\"room\"]) |> last()\n  |> group() |> sort(columns: [\"_value\"], desc: false)\n  |> keep(columns: [\"_time\",\"room\",\"_value\"])"
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "custom": {
+      "filterable": true
+     }
+    },
+    "overrides": [
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "_value"
+      },
+      "properties": [
+       {
+        "id": "displayName",
+        "value": "State"
+       },
+       {
+        "id": "mappings",
+        "value": [
+         {
+          "type": "value",
+          "options": {
+           "online": {
+            "color": "green",
+            "index": 1
+           },
+           "offline": {
+            "color": "red",
+            "index": 0
+           }
+          }
+         }
+        ]
+       },
+       {
+        "id": "custom.cellOptions",
+        "value": {
+         "type": "color-background"
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "_time"
+      },
+      "properties": [
+       {
+        "id": "displayName",
+        "value": "Since"
+       }
+      ]
+     }
+    ]
+   },
+   "options": {
+    "showHeader": true,
+    "cellHeight": "sm"
+   },
+   "description": "Last status/<room> message per room. 'offline' also appears when the broker publishes a last-will."
+  },
+  {
+   "id": 12,
+   "type": "timeseries",
+   "title": "Room ${room}: CO2 with fan thresholds",
+   "datasource": {
+    "type": "influxdb",
+    "uid": "smartair-influx"
+   },
+   "gridPos": {
+    "x": 0,
+    "y": 25,
+    "w": 16,
+    "h": 9
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "influxdb",
+      "uid": "smartair-influx"
+     },
+     "query": "from(bucket: \"smartair\")\n  |> range(start: v.timeRangeStart, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r._measurement == \"room_metrics\" and r._field == \"co2\" and r.room == \"${room}\")\n  |> aggregateWindow(every: v.windowPeriod, fn: last, createEmpty: false)"
+    },
+    {
+     "refId": "B",
+     "datasource": {
+      "type": "influxdb",
+      "uid": "smartair-influx"
+     },
+     "query": "from(bucket: \"smartair\")\n  |> range(start: v.timeRangeStart, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r._measurement == \"room_metrics\" and r._field == \"co2\" and r.room == \"${room}\")\n  |> aggregateWindow(every: v.windowPeriod, fn: last, createEmpty: false)\n  |> map(fn: (r) => ({r with _value: 750.0, _field: \"fan OFF at 750\"}))"
+    },
+    {
+     "refId": "C",
+     "datasource": {
+      "type": "influxdb",
+      "uid": "smartair-influx"
+     },
+     "query": "from(bucket: \"smartair\")\n  |> range(start: v.timeRangeStart, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r._measurement == \"room_metrics\" and r._field == \"co2\" and r.room == \"${room}\")\n  |> aggregateWindow(every: v.windowPeriod, fn: last, createEmpty: false)\n  |> map(fn: (r) => ({r with _value: 850.0, _field: \"fan ON / WARNING at 850\"}))"
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "ppm",
+     "custom": {
+      "lineWidth": 2,
+      "fillOpacity": 6
+     },
+     "color": {
+      "mode": "palette-classic"
+     }
+    },
+    "overrides": [
+     {
+      "matcher": {
+       "id": "byFrameRefID",
+       "options": "A"
+      },
+      "properties": [
+       {
+        "id": "displayName",
+        "value": "CO2"
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "fan OFF at 750"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "mode": "fixed",
+         "fixedColor": "green"
+        }
+       },
+       {
+        "id": "custom.lineStyle",
+        "value": {
+         "fill": "dash",
+         "dash": [
+          10,
+          10
+         ]
+        }
+       },
+       {
+        "id": "custom.fillOpacity",
+        "value": 0
+       },
+       {
+        "id": "custom.lineWidth",
+        "value": 1
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "fan ON / WARNING at 850"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "mode": "fixed",
+         "fixedColor": "orange"
+        }
+       },
+       {
+        "id": "custom.lineStyle",
+        "value": {
+         "fill": "dash",
+         "dash": [
+          10,
+          10
+         ]
+        }
+       },
+       {
+        "id": "custom.fillOpacity",
+        "value": 0
+       },
+       {
+        "id": "custom.lineWidth",
+        "value": 1
+       }
+      ]
+     }
+    ]
+   },
+   "options": {
+    "legend": {
+     "displayMode": "list",
+     "placement": "bottom"
+    },
+    "tooltip": {
+     "mode": "multi"
+    }
+   },
+   "description": "The two dashed lines are the fan thresholds. Pick the room with the Room selector at the top. Time axis is real time, not simulated school time."
+  },
+  {
+   "id": 13,
+   "type": "gauge",
+   "title": "Room ${room}: CO2 now",
+   "datasource": {
+    "type": "influxdb",
+    "uid": "smartair-influx"
+   },
+   "gridPos": {
+    "x": 16,
+    "y": 25,
+    "w": 4,
+    "h": 9
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "influxdb",
+      "uid": "smartair-influx"
+     },
+     "query": "from(bucket: \"smartair\")\n  |> range(start: -5m, )\n  |> filter(fn: (r) => r._measurement == \"room_metrics\" and r._field == \"co2\" and r.room == \"${room}\")\n  |> last()"
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "min": 400,
+     "max": 2200,
+     "unit": "ppm",
+     "decimals": 0,
+     "color": {
+      "mode": "thresholds"
+     },
+     "thresholds": {
+      "mode": "absolute",
+      "steps": [
+       {
+        "color": "green",
+        "value": null
+       },
+       {
+        "color": "orange",
+        "value": 850
+       },
+       {
+        "color": "red",
+        "value": 2000
+       }
+      ]
+     }
+    },
+    "overrides": []
+   },
+   "options": {
+    "reduceOptions": {
+     "calcs": [
+      "lastNotNull"
+     ]
+    },
+    "showThresholdMarkers": true
+   }
+  },
+  {
+   "id": 14,
+   "type": "state-timeline",
+   "title": "Room ${room}: fan and occupancy",
+   "datasource": {
+    "type": "influxdb",
+    "uid": "smartair-influx"
+   },
+   "gridPos": {
+    "x": 20,
+    "y": 25,
+    "w": 4,
+    "h": 9
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "influxdb",
+      "uid": "smartair-influx"
+     },
+     "query": "from(bucket: \"smartair\")\n  |> range(start: v.timeRangeStart, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r._measurement == \"room_metrics\" and r._field == \"fan\" and r.room == \"${room}\")\n  |> aggregateWindow(every: v.windowPeriod, fn: max, createEmpty: false)\n  |> set(key: \"_field\", value: \"fan\")"
+    },
+    {
+     "refId": "B",
+     "datasource": {
+      "type": "influxdb",
+      "uid": "smartair-influx"
+     },
+     "query": "from(bucket: \"smartair\")\n  |> range(start: v.timeRangeStart, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r._measurement == \"room_metrics\" and r._field == \"occupied\" and r.room == \"${room}\")\n  |> aggregateWindow(every: v.windowPeriod, fn: max, createEmpty: false)\n  |> set(key: \"_field\", value: \"occupied\")"
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "mappings": [
+      {
+       "type": "value",
+       "options": {
+        "0": {
+         "text": "off",
+         "color": "dark-blue",
+         "index": 0
+        },
+        "1": {
+         "text": "ON",
+         "color": "green",
+         "index": 1
+        }
+       }
+      }
+     ],
+     "color": {
+      "mode": "thresholds"
+     },
+     "custom": {
+      "fillOpacity": 80
+     }
+    },
+    "overrides": [
+     {
+      "matcher": {
+       "id": "byFrameRefID",
+       "options": "B"
+      },
+      "properties": [
+       {
+        "id": "displayName",
+        "value": "Occupied"
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byFrameRefID",
+       "options": "A"
+      },
+      "properties": [
+       {
+        "id": "displayName",
+        "value": "Fan"
+       }
+      ]
+     }
+    ]
+   },
+   "options": {
+    "showValue": "never",
+    "mergeValues": true,
+    "legend": {
+     "showLegend": false
+    }
+   }
+  },
+  {
+   "id": 15,
+   "type": "timeseries",
+   "title": "Room ${room}: fan history",
+   "datasource": {
+    "type": "influxdb",
+    "uid": "smartair-influx"
+   },
+   "gridPos": {
+    "x": 0,
+    "y": 34,
+    "w": 12,
+    "h": 6
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "influxdb",
+      "uid": "smartair-influx"
+     },
+     "query": "from(bucket: \"smartair\")\n  |> range(start: v.timeRangeStart, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r._measurement == \"room_metrics\" and r._field == \"fan\" and r.room == \"${room}\")\n  |> aggregateWindow(every: v.windowPeriod, fn: max, createEmpty: false)"
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "min": 0,
+     "max": 1,
+     "decimals": 0,
+     "custom": {
+      "drawStyle": "line",
+      "lineInterpolation": "stepAfter",
+      "fillOpacity": 30,
+      "lineWidth": 2
+     },
+     "mappings": [
+      {
+       "type": "value",
+       "options": {
+        "0": {
+         "text": "OFF"
+        },
+        "1": {
+         "text": "ON"
+        }
+       }
+      }
+     ]
+    },
+    "overrides": [
+     {
+      "matcher": {
+       "id": "byFrameRefID",
+       "options": "A"
+      },
+      "properties": [
+       {
+        "id": "displayName",
+        "value": "Fan"
+       }
+      ]
+     }
+    ]
+   },
+   "options": {
+    "legend": {
+     "displayMode": "list",
+     "placement": "bottom"
+    }
+   },
+   "description": "A flat ON line with CO2 still climbing means a broken fan."
+  },
+  {
+   "id": 16,
+   "type": "timeseries",
+   "title": "Room ${room}: temperature and humidity",
+   "datasource": {
+    "type": "influxdb",
+    "uid": "smartair-influx"
+   },
+   "gridPos": {
+    "x": 12,
+    "y": 34,
+    "w": 12,
+    "h": 6
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "influxdb",
+      "uid": "smartair-influx"
+     },
+     "query": "from(bucket: \"smartair\")\n  |> range(start: v.timeRangeStart, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r._measurement == \"room_metrics\" and r._field == \"temp\" and r.room == \"${room}\")\n  |> aggregateWindow(every: v.windowPeriod, fn: mean, createEmpty: false)"
+    },
+    {
+     "refId": "B",
+     "datasource": {
+      "type": "influxdb",
+      "uid": "smartair-influx"
+     },
+     "query": "from(bucket: \"smartair\")\n  |> range(start: v.timeRangeStart, stop: v.timeRangeStop)\n  |> filter(fn: (r) => r._measurement == \"room_metrics\" and r._field == \"rh\" and r.room == \"${room}\")\n  |> aggregateWindow(every: v.windowPeriod, fn: mean, createEmpty: false)"
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "custom": {
+      "lineWidth": 2
+     }
+    },
+    "overrides": [
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "temp"
+      },
+      "properties": [
+       {
+        "id": "unit",
+        "value": "celsius"
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "rh"
+      },
+      "properties": [
+       {
+        "id": "unit",
+        "value": "percent"
+       },
+       {
+        "id": "custom.axisPlacement",
+        "value": "right"
+       }
+      ]
+     }
+    ]
+   },
+   "options": {
+    "legend": {
+     "displayMode": "list",
+     "placement": "bottom"
+    },
+    "tooltip": {
+     "mode": "multi"
+    }
+   }
+  }
+ ],
+ "links": []
+}

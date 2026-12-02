@@ -1,0 +1,1611 @@
+[
+ {
+  "id": "tab1",
+  "type": "tab",
+  "label": "SmartAir",
+  "disabled": false,
+  "info": "Fan control, live view and ntfy push alerts"
+ },
+ {
+  "id": "broker",
+  "type": "mqtt-broker",
+  "name": "Mosquitto",
+  "broker": "mosquitto",
+  "port": "1883",
+  "clientid": "nodered-smartair",
+  "autoConnect": true,
+  "usetls": false,
+  "protocolVersion": "4",
+  "keepalive": "60",
+  "cleansession": true,
+  "birthTopic": "",
+  "closeTopic": "",
+  "willTopic": ""
+ },
+ {
+  "id": "sa_ui_tab",
+  "type": "ui_tab",
+  "name": "SmartAir",
+  "icon": "dashboard",
+  "order": 1,
+  "disabled": false,
+  "hidden": false
+ },
+ {
+  "id": "g_ctl",
+  "type": "ui_group",
+  "name": "Manual fan control",
+  "tab": "sa_ui_tab",
+  "order": 1,
+  "disp": true,
+  "width": "6",
+  "collapse": false
+ },
+ {
+  "id": "g_live",
+  "type": "ui_group",
+  "name": "Live room",
+  "tab": "sa_ui_tab",
+  "order": 2,
+  "disp": true,
+  "width": "6",
+  "collapse": false
+ },
+ {
+  "id": "g_alert",
+  "type": "ui_group",
+  "name": "Alerts",
+  "tab": "sa_ui_tab",
+  "order": 3,
+  "disp": true,
+  "width": "12",
+  "collapse": false
+ },
+ {
+  "id": "ui_room",
+  "type": "ui_dropdown",
+  "z": "tab1",
+  "name": "Room",
+  "label": "Room",
+  "tooltip": "",
+  "place": "Select room",
+  "group": "g_ctl",
+  "order": 1,
+  "width": 0,
+  "height": 0,
+  "passthru": true,
+  "multiple": false,
+  "options": [
+   {
+    "label": "R001",
+    "value": "R001",
+    "type": "str"
+   },
+   {
+    "label": "R002",
+    "value": "R002",
+    "type": "str"
+   },
+   {
+    "label": "R003",
+    "value": "R003",
+    "type": "str"
+   },
+   {
+    "label": "R004",
+    "value": "R004",
+    "type": "str"
+   },
+   {
+    "label": "R005",
+    "value": "R005",
+    "type": "str"
+   },
+   {
+    "label": "R006",
+    "value": "R006",
+    "type": "str"
+   },
+   {
+    "label": "R007",
+    "value": "R007",
+    "type": "str"
+   },
+   {
+    "label": "R008",
+    "value": "R008",
+    "type": "str"
+   },
+   {
+    "label": "R009",
+    "value": "R009",
+    "type": "str"
+   },
+   {
+    "label": "R010",
+    "value": "R010",
+    "type": "str"
+   },
+   {
+    "label": "R011",
+    "value": "R011",
+    "type": "str"
+   },
+   {
+    "label": "R012",
+    "value": "R012",
+    "type": "str"
+   },
+   {
+    "label": "R013",
+    "value": "R013",
+    "type": "str"
+   },
+   {
+    "label": "R014",
+    "value": "R014",
+    "type": "str"
+   },
+   {
+    "label": "R015",
+    "value": "R015",
+    "type": "str"
+   },
+   {
+    "label": "R016",
+    "value": "R016",
+    "type": "str"
+   },
+   {
+    "label": "R017",
+    "value": "R017",
+    "type": "str"
+   },
+   {
+    "label": "R018",
+    "value": "R018",
+    "type": "str"
+   },
+   {
+    "label": "R019",
+    "value": "R019",
+    "type": "str"
+   },
+   {
+    "label": "R020",
+    "value": "R020",
+    "type": "str"
+   },
+   {
+    "label": "R021",
+    "value": "R021",
+    "type": "str"
+   },
+   {
+    "label": "R022",
+    "value": "R022",
+    "type": "str"
+   },
+   {
+    "label": "R023",
+    "value": "R023",
+    "type": "str"
+   },
+   {
+    "label": "R024",
+    "value": "R024",
+    "type": "str"
+   },
+   {
+    "label": "R025",
+    "value": "R025",
+    "type": "str"
+   },
+   {
+    "label": "R026",
+    "value": "R026",
+    "type": "str"
+   },
+   {
+    "label": "R027",
+    "value": "R027",
+    "type": "str"
+   },
+   {
+    "label": "R028",
+    "value": "R028",
+    "type": "str"
+   },
+   {
+    "label": "R029",
+    "value": "R029",
+    "type": "str"
+   },
+   {
+    "label": "R030",
+    "value": "R030",
+    "type": "str"
+   },
+   {
+    "label": "R031",
+    "value": "R031",
+    "type": "str"
+   },
+   {
+    "label": "R032",
+    "value": "R032",
+    "type": "str"
+   },
+   {
+    "label": "R033",
+    "value": "R033",
+    "type": "str"
+   },
+   {
+    "label": "R034",
+    "value": "R034",
+    "type": "str"
+   },
+   {
+    "label": "R035",
+    "value": "R035",
+    "type": "str"
+   },
+   {
+    "label": "R036",
+    "value": "R036",
+    "type": "str"
+   },
+   {
+    "label": "R037",
+    "value": "R037",
+    "type": "str"
+   },
+   {
+    "label": "R038",
+    "value": "R038",
+    "type": "str"
+   },
+   {
+    "label": "R039",
+    "value": "R039",
+    "type": "str"
+   },
+   {
+    "label": "R040",
+    "value": "R040",
+    "type": "str"
+   },
+   {
+    "label": "R041",
+    "value": "R041",
+    "type": "str"
+   },
+   {
+    "label": "R042",
+    "value": "R042",
+    "type": "str"
+   },
+   {
+    "label": "R043",
+    "value": "R043",
+    "type": "str"
+   },
+   {
+    "label": "R044",
+    "value": "R044",
+    "type": "str"
+   },
+   {
+    "label": "R045",
+    "value": "R045",
+    "type": "str"
+   },
+   {
+    "label": "R046",
+    "value": "R046",
+    "type": "str"
+   },
+   {
+    "label": "R047",
+    "value": "R047",
+    "type": "str"
+   },
+   {
+    "label": "R048",
+    "value": "R048",
+    "type": "str"
+   },
+   {
+    "label": "R049",
+    "value": "R049",
+    "type": "str"
+   },
+   {
+    "label": "R050",
+    "value": "R050",
+    "type": "str"
+   },
+   {
+    "label": "R051",
+    "value": "R051",
+    "type": "str"
+   },
+   {
+    "label": "R052",
+    "value": "R052",
+    "type": "str"
+   },
+   {
+    "label": "R053",
+    "value": "R053",
+    "type": "str"
+   },
+   {
+    "label": "R054",
+    "value": "R054",
+    "type": "str"
+   },
+   {
+    "label": "R055",
+    "value": "R055",
+    "type": "str"
+   },
+   {
+    "label": "R056",
+    "value": "R056",
+    "type": "str"
+   },
+   {
+    "label": "R057",
+    "value": "R057",
+    "type": "str"
+   },
+   {
+    "label": "R058",
+    "value": "R058",
+    "type": "str"
+   },
+   {
+    "label": "R059",
+    "value": "R059",
+    "type": "str"
+   },
+   {
+    "label": "R060",
+    "value": "R060",
+    "type": "str"
+   },
+   {
+    "label": "R061",
+    "value": "R061",
+    "type": "str"
+   },
+   {
+    "label": "R062",
+    "value": "R062",
+    "type": "str"
+   },
+   {
+    "label": "R063",
+    "value": "R063",
+    "type": "str"
+   },
+   {
+    "label": "R064",
+    "value": "R064",
+    "type": "str"
+   },
+   {
+    "label": "R065",
+    "value": "R065",
+    "type": "str"
+   },
+   {
+    "label": "R066",
+    "value": "R066",
+    "type": "str"
+   },
+   {
+    "label": "R067",
+    "value": "R067",
+    "type": "str"
+   },
+   {
+    "label": "R068",
+    "value": "R068",
+    "type": "str"
+   },
+   {
+    "label": "R069",
+    "value": "R069",
+    "type": "str"
+   },
+   {
+    "label": "R070",
+    "value": "R070",
+    "type": "str"
+   },
+   {
+    "label": "R071",
+    "value": "R071",
+    "type": "str"
+   },
+   {
+    "label": "R072",
+    "value": "R072",
+    "type": "str"
+   },
+   {
+    "label": "R073",
+    "value": "R073",
+    "type": "str"
+   },
+   {
+    "label": "R074",
+    "value": "R074",
+    "type": "str"
+   },
+   {
+    "label": "R075",
+    "value": "R075",
+    "type": "str"
+   },
+   {
+    "label": "R076",
+    "value": "R076",
+    "type": "str"
+   },
+   {
+    "label": "R077",
+    "value": "R077",
+    "type": "str"
+   },
+   {
+    "label": "R078",
+    "value": "R078",
+    "type": "str"
+   },
+   {
+    "label": "R079",
+    "value": "R079",
+    "type": "str"
+   },
+   {
+    "label": "R080",
+    "value": "R080",
+    "type": "str"
+   },
+   {
+    "label": "R081",
+    "value": "R081",
+    "type": "str"
+   },
+   {
+    "label": "R082",
+    "value": "R082",
+    "type": "str"
+   },
+   {
+    "label": "R083",
+    "value": "R083",
+    "type": "str"
+   },
+   {
+    "label": "R084",
+    "value": "R084",
+    "type": "str"
+   },
+   {
+    "label": "R085",
+    "value": "R085",
+    "type": "str"
+   },
+   {
+    "label": "R086",
+    "value": "R086",
+    "type": "str"
+   },
+   {
+    "label": "R087",
+    "value": "R087",
+    "type": "str"
+   },
+   {
+    "label": "R088",
+    "value": "R088",
+    "type": "str"
+   },
+   {
+    "label": "R089",
+    "value": "R089",
+    "type": "str"
+   },
+   {
+    "label": "R090",
+    "value": "R090",
+    "type": "str"
+   },
+   {
+    "label": "R091",
+    "value": "R091",
+    "type": "str"
+   },
+   {
+    "label": "R092",
+    "value": "R092",
+    "type": "str"
+   },
+   {
+    "label": "R093",
+    "value": "R093",
+    "type": "str"
+   },
+   {
+    "label": "R094",
+    "value": "R094",
+    "type": "str"
+   },
+   {
+    "label": "R095",
+    "value": "R095",
+    "type": "str"
+   },
+   {
+    "label": "R096",
+    "value": "R096",
+    "type": "str"
+   },
+   {
+    "label": "R097",
+    "value": "R097",
+    "type": "str"
+   },
+   {
+    "label": "R098",
+    "value": "R098",
+    "type": "str"
+   },
+   {
+    "label": "R099",
+    "value": "R099",
+    "type": "str"
+   },
+   {
+    "label": "R100",
+    "value": "R100",
+    "type": "str"
+   },
+   {
+    "label": "R101",
+    "value": "R101",
+    "type": "str"
+   },
+   {
+    "label": "R102",
+    "value": "R102",
+    "type": "str"
+   },
+   {
+    "label": "R103",
+    "value": "R103",
+    "type": "str"
+   },
+   {
+    "label": "R104",
+    "value": "R104",
+    "type": "str"
+   },
+   {
+    "label": "R105",
+    "value": "R105",
+    "type": "str"
+   },
+   {
+    "label": "R106",
+    "value": "R106",
+    "type": "str"
+   },
+   {
+    "label": "R107",
+    "value": "R107",
+    "type": "str"
+   },
+   {
+    "label": "R108",
+    "value": "R108",
+    "type": "str"
+   },
+   {
+    "label": "R109",
+    "value": "R109",
+    "type": "str"
+   },
+   {
+    "label": "R110",
+    "value": "R110",
+    "type": "str"
+   },
+   {
+    "label": "R111",
+    "value": "R111",
+    "type": "str"
+   },
+   {
+    "label": "R112",
+    "value": "R112",
+    "type": "str"
+   },
+   {
+    "label": "R113",
+    "value": "R113",
+    "type": "str"
+   },
+   {
+    "label": "R114",
+    "value": "R114",
+    "type": "str"
+   },
+   {
+    "label": "R115",
+    "value": "R115",
+    "type": "str"
+   },
+   {
+    "label": "R116",
+    "value": "R116",
+    "type": "str"
+   },
+   {
+    "label": "R117",
+    "value": "R117",
+    "type": "str"
+   },
+   {
+    "label": "R118",
+    "value": "R118",
+    "type": "str"
+   },
+   {
+    "label": "R119",
+    "value": "R119",
+    "type": "str"
+   },
+   {
+    "label": "R120",
+    "value": "R120",
+    "type": "str"
+   },
+   {
+    "label": "R121",
+    "value": "R121",
+    "type": "str"
+   },
+   {
+    "label": "R122",
+    "value": "R122",
+    "type": "str"
+   },
+   {
+    "label": "R123",
+    "value": "R123",
+    "type": "str"
+   },
+   {
+    "label": "R124",
+    "value": "R124",
+    "type": "str"
+   },
+   {
+    "label": "R125",
+    "value": "R125",
+    "type": "str"
+   },
+   {
+    "label": "R126",
+    "value": "R126",
+    "type": "str"
+   },
+   {
+    "label": "R127",
+    "value": "R127",
+    "type": "str"
+   },
+   {
+    "label": "R128",
+    "value": "R128",
+    "type": "str"
+   },
+   {
+    "label": "R129",
+    "value": "R129",
+    "type": "str"
+   },
+   {
+    "label": "R130",
+    "value": "R130",
+    "type": "str"
+   },
+   {
+    "label": "R131",
+    "value": "R131",
+    "type": "str"
+   },
+   {
+    "label": "R132",
+    "value": "R132",
+    "type": "str"
+   },
+   {
+    "label": "R133",
+    "value": "R133",
+    "type": "str"
+   },
+   {
+    "label": "R134",
+    "value": "R134",
+    "type": "str"
+   },
+   {
+    "label": "R135",
+    "value": "R135",
+    "type": "str"
+   },
+   {
+    "label": "R136",
+    "value": "R136",
+    "type": "str"
+   },
+   {
+    "label": "R137",
+    "value": "R137",
+    "type": "str"
+   },
+   {
+    "label": "R138",
+    "value": "R138",
+    "type": "str"
+   },
+   {
+    "label": "R139",
+    "value": "R139",
+    "type": "str"
+   },
+   {
+    "label": "R140",
+    "value": "R140",
+    "type": "str"
+   },
+   {
+    "label": "R141",
+    "value": "R141",
+    "type": "str"
+   },
+   {
+    "label": "R142",
+    "value": "R142",
+    "type": "str"
+   },
+   {
+    "label": "R143",
+    "value": "R143",
+    "type": "str"
+   },
+   {
+    "label": "R144",
+    "value": "R144",
+    "type": "str"
+   },
+   {
+    "label": "R145",
+    "value": "R145",
+    "type": "str"
+   },
+   {
+    "label": "R146",
+    "value": "R146",
+    "type": "str"
+   },
+   {
+    "label": "R147",
+    "value": "R147",
+    "type": "str"
+   },
+   {
+    "label": "R148",
+    "value": "R148",
+    "type": "str"
+   },
+   {
+    "label": "R149",
+    "value": "R149",
+    "type": "str"
+   },
+   {
+    "label": "R150",
+    "value": "R150",
+    "type": "str"
+   },
+   {
+    "label": "R151",
+    "value": "R151",
+    "type": "str"
+   },
+   {
+    "label": "R152",
+    "value": "R152",
+    "type": "str"
+   },
+   {
+    "label": "R153",
+    "value": "R153",
+    "type": "str"
+   },
+   {
+    "label": "R154",
+    "value": "R154",
+    "type": "str"
+   },
+   {
+    "label": "R155",
+    "value": "R155",
+    "type": "str"
+   },
+   {
+    "label": "R156",
+    "value": "R156",
+    "type": "str"
+   },
+   {
+    "label": "R157",
+    "value": "R157",
+    "type": "str"
+   },
+   {
+    "label": "R158",
+    "value": "R158",
+    "type": "str"
+   },
+   {
+    "label": "R159",
+    "value": "R159",
+    "type": "str"
+   },
+   {
+    "label": "R160",
+    "value": "R160",
+    "type": "str"
+   },
+   {
+    "label": "R161",
+    "value": "R161",
+    "type": "str"
+   },
+   {
+    "label": "R162",
+    "value": "R162",
+    "type": "str"
+   },
+   {
+    "label": "R163",
+    "value": "R163",
+    "type": "str"
+   },
+   {
+    "label": "R164",
+    "value": "R164",
+    "type": "str"
+   },
+   {
+    "label": "R165",
+    "value": "R165",
+    "type": "str"
+   },
+   {
+    "label": "R166",
+    "value": "R166",
+    "type": "str"
+   },
+   {
+    "label": "R167",
+    "value": "R167",
+    "type": "str"
+   },
+   {
+    "label": "R168",
+    "value": "R168",
+    "type": "str"
+   },
+   {
+    "label": "R169",
+    "value": "R169",
+    "type": "str"
+   },
+   {
+    "label": "R170",
+    "value": "R170",
+    "type": "str"
+   },
+   {
+    "label": "R171",
+    "value": "R171",
+    "type": "str"
+   },
+   {
+    "label": "R172",
+    "value": "R172",
+    "type": "str"
+   },
+   {
+    "label": "R173",
+    "value": "R173",
+    "type": "str"
+   },
+   {
+    "label": "R174",
+    "value": "R174",
+    "type": "str"
+   },
+   {
+    "label": "R175",
+    "value": "R175",
+    "type": "str"
+   },
+   {
+    "label": "R176",
+    "value": "R176",
+    "type": "str"
+   },
+   {
+    "label": "R177",
+    "value": "R177",
+    "type": "str"
+   },
+   {
+    "label": "R178",
+    "value": "R178",
+    "type": "str"
+   },
+   {
+    "label": "R179",
+    "value": "R179",
+    "type": "str"
+   },
+   {
+    "label": "R180",
+    "value": "R180",
+    "type": "str"
+   },
+   {
+    "label": "R181",
+    "value": "R181",
+    "type": "str"
+   },
+   {
+    "label": "R182",
+    "value": "R182",
+    "type": "str"
+   },
+   {
+    "label": "R183",
+    "value": "R183",
+    "type": "str"
+   },
+   {
+    "label": "R184",
+    "value": "R184",
+    "type": "str"
+   },
+   {
+    "label": "R185",
+    "value": "R185",
+    "type": "str"
+   },
+   {
+    "label": "R186",
+    "value": "R186",
+    "type": "str"
+   },
+   {
+    "label": "R187",
+    "value": "R187",
+    "type": "str"
+   },
+   {
+    "label": "R188",
+    "value": "R188",
+    "type": "str"
+   },
+   {
+    "label": "R189",
+    "value": "R189",
+    "type": "str"
+   },
+   {
+    "label": "R190",
+    "value": "R190",
+    "type": "str"
+   },
+   {
+    "label": "R191",
+    "value": "R191",
+    "type": "str"
+   },
+   {
+    "label": "R192",
+    "value": "R192",
+    "type": "str"
+   },
+   {
+    "label": "R193",
+    "value": "R193",
+    "type": "str"
+   },
+   {
+    "label": "R194",
+    "value": "R194",
+    "type": "str"
+   },
+   {
+    "label": "R195",
+    "value": "R195",
+    "type": "str"
+   },
+   {
+    "label": "R196",
+    "value": "R196",
+    "type": "str"
+   },
+   {
+    "label": "R197",
+    "value": "R197",
+    "type": "str"
+   },
+   {
+    "label": "R198",
+    "value": "R198",
+    "type": "str"
+   },
+   {
+    "label": "R199",
+    "value": "R199",
+    "type": "str"
+   },
+   {
+    "label": "R200",
+    "value": "R200",
+    "type": "str"
+   }
+  ],
+  "payload": "",
+  "topic": "room",
+  "topicType": "str",
+  "className": "",
+  "x": 130,
+  "y": 80,
+  "wires": [
+   [
+    "f_room"
+   ]
+  ]
+ },
+ {
+  "id": "f_room",
+  "type": "function",
+  "z": "tab1",
+  "name": "remember room",
+  "func": "flow.set('room', msg.payload);\nconst last = (flow.get('latest')||{})[msg.payload];\n// clear the chart, then replay the last reading of this room (if any)\nconst clear = {payload: [], topic: ''};\nreturn [clear, last ? {payload:last, topic:msg.payload} : null, {payload:'Room '+msg.payload+' selected'}];",
+  "outputs": 3,
+  "noerr": 0,
+  "initialize": "",
+  "finalize": "",
+  "libs": [],
+  "x": 330,
+  "y": 80,
+  "wires": [
+   [
+    "ui_chart"
+   ],
+   [
+    "f_live"
+   ],
+   [
+    "ui_cmdstatus"
+   ]
+  ]
+ },
+ {
+  "id": "mq_metrics",
+  "type": "mqtt in",
+  "z": "tab1",
+  "name": "metrics/+",
+  "topic": "metrics/+",
+  "qos": "0",
+  "datatype": "json",
+  "broker": "broker",
+  "nl": false,
+  "rap": true,
+  "rh": 0,
+  "inputs": 0,
+  "x": 120,
+  "y": 200,
+  "wires": [
+   [
+    "f_live"
+   ]
+  ]
+ },
+ {
+  "id": "f_live",
+  "type": "function",
+  "z": "tab1",
+  "name": "latest per room, show selected",
+  "func": "const topicParts = (msg.topic||'').split('/');\nconst room = topicParts[1] || msg.topic;\nconst p = msg.payload;\nif (!p || typeof p !== 'object') return null;\nconst latest = flow.get('latest') || {};\nlatest[room] = p;\nflow.set('latest', latest);\nif (room !== flow.get('room')) return null;\nconst on = v => v === 1 ? 'ON' : 'off';\nreturn [\n  {payload: p.co2, topic: room},\n  {payload: p.co2, topic: 'CO2 ppm'},\n  {payload: (Number(p.temp)).toFixed(1) + ' °C'},\n  {payload: (Number(p.rh)).toFixed(0) + ' %'},\n  {payload: on(p.fan)},\n  {payload: p.occupied === 1 ? 'occupied' : 'empty'}\n];",
+  "outputs": 6,
+  "noerr": 0,
+  "initialize": "",
+  "finalize": "",
+  "libs": [],
+  "x": 420,
+  "y": 200,
+  "wires": [
+   [
+    "ui_gauge"
+   ],
+   [
+    "ui_chart"
+   ],
+   [
+    "ui_temp"
+   ],
+   [
+    "ui_hum"
+   ],
+   [
+    "ui_fan"
+   ],
+   [
+    "ui_occ"
+   ]
+  ]
+ },
+ {
+  "id": "ui_gauge",
+  "type": "ui_gauge",
+  "z": "tab1",
+  "name": "CO2",
+  "group": "g_live",
+  "order": 1,
+  "width": 6,
+  "height": 4,
+  "gtype": "gage",
+  "title": "CO2",
+  "label": "ppm",
+  "format": "{{value}}",
+  "min": 400,
+  "max": 2200,
+  "colors": [
+   "#2ecc71",
+   "#f39c12",
+   "#e74c3c"
+  ],
+  "seg1": "850",
+  "seg2": "2000",
+  "diff": false,
+  "className": "",
+  "x": 640,
+  "y": 140,
+  "wires": []
+ },
+ {
+  "id": "ui_chart",
+  "type": "ui_chart",
+  "z": "tab1",
+  "name": "CO2 trend",
+  "group": "g_live",
+  "order": 2,
+  "width": 6,
+  "height": 5,
+  "label": "CO2 (last 30 min)",
+  "chartType": "line",
+  "legend": "false",
+  "xformat": "HH:mm:ss",
+  "interpolate": "linear",
+  "nodata": "Waiting for data...",
+  "dot": false,
+  "ymin": "400",
+  "ymax": "2200",
+  "removeOlder": "30",
+  "removeOlderPoints": "",
+  "removeOlderUnit": "60",
+  "cutout": 0,
+  "useOneColor": false,
+  "useUTC": false,
+  "colors": [
+   "#1f77b4",
+   "#aec7e8",
+   "#ff7f0e",
+   "#2ca02c",
+   "#98df8a",
+   "#d62728",
+   "#ff9896",
+   "#9467bd",
+   "#c5b0d5"
+  ],
+  "outputs": 1,
+  "useDifferentColor": false,
+  "className": "",
+  "x": 650,
+  "y": 190,
+  "wires": [
+   []
+  ]
+ },
+ {
+  "id": "ui_temp",
+  "type": "ui_text",
+  "z": "tab1",
+  "group": "g_live",
+  "order": 3,
+  "width": 6,
+  "height": 1,
+  "name": "Temperature",
+  "label": "Temperature",
+  "format": "{{msg.payload}}",
+  "layout": "row-spread",
+  "className": "",
+  "x": 650,
+  "y": 240,
+  "wires": []
+ },
+ {
+  "id": "ui_hum",
+  "type": "ui_text",
+  "z": "tab1",
+  "group": "g_live",
+  "order": 4,
+  "width": 6,
+  "height": 1,
+  "name": "Humidity",
+  "label": "Humidity",
+  "format": "{{msg.payload}}",
+  "layout": "row-spread",
+  "className": "",
+  "x": 650,
+  "y": 280,
+  "wires": []
+ },
+ {
+  "id": "ui_fan",
+  "type": "ui_text",
+  "z": "tab1",
+  "group": "g_live",
+  "order": 5,
+  "width": 6,
+  "height": 1,
+  "name": "Fan state",
+  "label": "Fan state",
+  "format": "{{msg.payload}}",
+  "layout": "row-spread",
+  "className": "",
+  "x": 650,
+  "y": 320,
+  "wires": []
+ },
+ {
+  "id": "ui_occ",
+  "type": "ui_text",
+  "z": "tab1",
+  "group": "g_live",
+  "order": 6,
+  "width": 6,
+  "height": 1,
+  "name": "Occupancy",
+  "label": "Occupancy",
+  "format": "{{msg.payload}}",
+  "layout": "row-spread",
+  "className": "",
+  "x": 650,
+  "y": 360,
+  "wires": []
+ },
+ {
+  "id": "b_on",
+  "type": "ui_button",
+  "z": "tab1",
+  "name": "Fan ON",
+  "group": "g_ctl",
+  "order": 3,
+  "width": 3,
+  "height": 1,
+  "passthru": false,
+  "label": "Fan ON",
+  "tooltip": "",
+  "color": "",
+  "bgcolor": "#2980b9",
+  "className": "",
+  "icon": "",
+  "payload": "1",
+  "payloadType": "num",
+  "topic": "fan",
+  "topicType": "str",
+  "x": 120,
+  "y": 480,
+  "wires": [
+   [
+    "f_cmd"
+   ]
+  ]
+ },
+ {
+  "id": "b_off",
+  "type": "ui_button",
+  "z": "tab1",
+  "name": "Fan OFF",
+  "group": "g_ctl",
+  "order": 2,
+  "width": 3,
+  "height": 1,
+  "passthru": false,
+  "label": "Fan OFF",
+  "tooltip": "",
+  "color": "",
+  "bgcolor": "#7f8c8d",
+  "className": "",
+  "icon": "",
+  "payload": "0",
+  "payloadType": "num",
+  "topic": "fan",
+  "topicType": "str",
+  "x": 120,
+  "y": 530,
+  "wires": [
+   [
+    "f_cmd"
+   ]
+  ]
+ },
+ {
+  "id": "f_cmd",
+  "type": "function",
+  "z": "tab1",
+  "name": "build fan command",
+  "func": "// Spec format: {\"cmd\":\"ON\"|\"OFF\",\"source\":\"manual\",\"reason\":...,\"ts\":ms}  (ref_ts left out)\nconst room = flow.get('room');\nif (!room) return [null, {payload: 'Select a room first'}];\nconst action = Number(msg.payload) === 1 ? 'ON' : 'OFF';\nconst out = {\n  topic: 'actuators/' + room + '/fan',\n  payload: JSON.stringify({cmd: action, source: 'manual', reason: 'Node-RED manual', ts: Date.now()}),\n  qos: 1, retain: false\n};\nreturn [out, {payload: 'Sent fan ' + action + ' to ' + room + ' at ' + new Date().toLocaleTimeString()}];",
+  "outputs": 2,
+  "noerr": 0,
+  "initialize": "",
+  "finalize": "",
+  "libs": [],
+  "x": 330,
+  "y": 505,
+  "wires": [
+   [
+    "mq_fan"
+   ],
+   [
+    "ui_cmdstatus"
+   ]
+  ]
+ },
+ {
+  "id": "mq_fan",
+  "type": "mqtt out",
+  "z": "tab1",
+  "name": "actuators/<room>/fan",
+  "topic": "",
+  "qos": "1",
+  "retain": "false",
+  "respTopic": "",
+  "contentType": "",
+  "userProps": "",
+  "correl": "",
+  "expiry": "",
+  "broker": "broker",
+  "x": 590,
+  "y": 480,
+  "wires": []
+ },
+ {
+  "id": "ui_cmdstatus",
+  "type": "ui_text",
+  "z": "tab1",
+  "group": "g_ctl",
+  "order": 5,
+  "width": 6,
+  "height": 1,
+  "name": "Command status",
+  "label": "",
+  "format": "{{msg.payload}}",
+  "layout": "row-left",
+  "className": "",
+  "x": 610,
+  "y": 540,
+  "wires": []
+ },
+ {
+  "id": "ui_note",
+  "type": "ui_text",
+  "z": "tab1",
+  "group": "g_ctl",
+  "order": 6,
+  "width": 6,
+  "height": 2,
+  "name": "Override note",
+  "label": "Note",
+  "format": "The rules engine may overwrite a manual command on the next reading (open point with Musharraf).",
+  "layout": "col-center",
+  "className": "",
+  "x": 600,
+  "y": 590,
+  "wires": []
+ },
+ {
+  "id": "mq_alerts",
+  "type": "mqtt in",
+  "z": "tab1",
+  "name": "alerts/+",
+  "topic": "alerts/+",
+  "qos": "1",
+  "datatype": "json",
+  "broker": "broker",
+  "nl": false,
+  "rap": true,
+  "rh": 0,
+  "inputs": 0,
+  "x": 120,
+  "y": 700,
+  "wires": [
+   [
+    "f_alert_list",
+    "f_ntfy"
+   ]
+  ]
+ },
+ {
+  "id": "f_alert_list",
+  "type": "function",
+  "z": "tab1",
+  "name": "recent alerts list",
+  "func": "const room = (msg.topic||'').split('/')[1] || '?';\nconst p = msg.payload || {};\nconst esc = s => String(s).replace(/[&<>\"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','\"':'&quot;',\"'\":'&#39;'}[c]));\nconst level = String(p.level || '').toUpperCase();\nconst co2 = p.value;\nconst text = p.msg || '';\nconst list = flow.get('alerts') || [];\nlist.unshift({t: new Date().toLocaleTimeString(), room, level, type: p.type||'', co2, text});\nif (list.length > 15) list.length = 15;\nflow.set('alerts', list);\nconst colour = {CRITICAL:'#e74c3c', WARNING:'#f39c12'};\nconst rows = list.map(a => '<tr><td>'+esc(a.t)+'</td><td>'+esc(a.room)+'</td><td style=\"color:'+(colour[a.level]||'inherit')+'\"><b>'+esc(a.level)+'</b></td><td>'+esc(a.type)+'</td><td>'+esc(a.co2===undefined?'':a.co2)+'</td><td>'+esc(a.text)+'</td></tr>').join('');\nreturn {payload: '<table style=\"width:100%;text-align:left\"><tr><th>Time</th><th>Room</th><th>Level</th><th>Type</th><th>Value</th><th>Message</th></tr>'+rows+'</table>'};",
+  "outputs": 1,
+  "noerr": 0,
+  "initialize": "",
+  "finalize": "",
+  "libs": [],
+  "x": 380,
+  "y": 700,
+  "wires": [
+   [
+    "ui_alerts"
+   ]
+  ]
+ },
+ {
+  "id": "ui_alerts",
+  "type": "ui_template",
+  "z": "tab1",
+  "group": "g_alert",
+  "name": "Recent alerts",
+  "order": 1,
+  "width": 12,
+  "height": 8,
+  "format": "<div ng-bind-html=\"msg.payload\"></div>",
+  "storeOutMessages": true,
+  "fwdInMessages": false,
+  "resendOnRefresh": true,
+  "templateScope": "local",
+  "className": "",
+  "x": 620,
+  "y": 700,
+  "wires": [
+   []
+  ]
+ },
+ {
+  "id": "f_ntfy",
+  "type": "function",
+  "z": "tab1",
+  "name": "ntfy push filter",
+  "func": "// Push only WARNING/CRITICAL at or above NTFY_MIN_LEVEL, once per room+level per 10 minutes.\nconst rank = {WARNING: 1, CRITICAL: 2};\nconst p = msg.payload || {};\nconst room = (msg.topic||'').split('/')[1] || p.room || '?';\nconst level = String(p.level || '').toUpperCase();\nif (!rank[level]) return null;\nconst min = rank[(env.get('NTFY_MIN_LEVEL') || 'CRITICAL').toUpperCase()] || 2;\nif (rank[level] < min) return null;\nconst seen = flow.get('ntfySeen') || {};\nconst key = room + '/' + level + '/' + (p.type || '');\nconst now = Date.now();\nif (seen[key] && now - seen[key] < 10*60*1000) return null;\nseen[key] = now; flow.set('ntfySeen', seen);\nconst val = p.value;\nmsg.method = 'POST';\nmsg.url = (env.get('NTFY_URL') || 'https://ntfy.sh').replace(/\\/$/, '') + '/' + env.get('NTFY_TOPIC');\nmsg.headers = {\n  'Title': 'SmartAir ' + level + ' - ' + room,\n  'Priority': level === 'CRITICAL' ? '5' : '3',\n  'Tags': level === 'CRITICAL' ? 'rotating_light' : 'warning'\n};\nmsg.payload = 'Room ' + room + ': ' + (p.msg || p.type || level) + (val ? ' (value ' + val + ')' : '');\nreturn msg;",
+  "outputs": 1,
+  "noerr": 0,
+  "initialize": "",
+  "finalize": "",
+  "libs": [],
+  "x": 370,
+  "y": 770,
+  "wires": [
+   [
+    "http_ntfy"
+   ]
+  ]
+ },
+ {
+  "id": "inj_test",
+  "type": "ui_button",
+  "z": "tab1",
+  "name": "Send test push",
+  "group": "g_alert",
+  "order": 2,
+  "width": 4,
+  "height": 1,
+  "passthru": false,
+  "label": "Send test push",
+  "tooltip": "",
+  "color": "",
+  "bgcolor": "",
+  "className": "",
+  "icon": "",
+  "payload": "test",
+  "payloadType": "str",
+  "topic": "",
+  "topicType": "str",
+  "x": 140,
+  "y": 830,
+  "wires": [
+   [
+    "f_ntfy_test"
+   ]
+  ]
+ },
+ {
+  "id": "f_ntfy_test",
+  "type": "function",
+  "z": "tab1",
+  "name": "build test push",
+  "func": "msg.method = 'POST';\nmsg.url = (env.get('NTFY_URL') || 'https://ntfy.sh').replace(/\\/$/, '') + '/' + env.get('NTFY_TOPIC');\nmsg.headers = {'Title': 'SmartAir test', 'Priority': '3', 'Tags': 'white_check_mark'};\nmsg.payload = 'Test push from the SmartAir Node-RED dashboard';\nreturn msg;",
+  "outputs": 1,
+  "noerr": 0,
+  "initialize": "",
+  "finalize": "",
+  "libs": [],
+  "x": 370,
+  "y": 830,
+  "wires": [
+   [
+    "http_ntfy"
+   ]
+  ]
+ },
+ {
+  "id": "http_ntfy",
+  "type": "http request",
+  "z": "tab1",
+  "name": "ntfy",
+  "method": "use",
+  "ret": "txt",
+  "paytoqs": "ignore",
+  "url": "",
+  "tls": "",
+  "persist": false,
+  "proxy": "",
+  "insecureHTTPParser": false,
+  "authType": "",
+  "senderr": false,
+  "headers": [],
+  "x": 620,
+  "y": 800,
+  "wires": [
+   [
+    "dbg_ntfy"
+   ]
+  ]
+ },
+ {
+  "id": "dbg_ntfy",
+  "type": "debug",
+  "z": "tab1",
+  "name": "ntfy response",
+  "active": true,
+  "tosidebar": true,
+  "console": false,
+  "tostatus": true,
+  "complete": "statusCode",
+  "targetType": "msg",
+  "statusVal": "statusCode",
+  "statusType": "msg",
+  "x": 830,
+  "y": 800,
+  "wires": []
+ }
+]
