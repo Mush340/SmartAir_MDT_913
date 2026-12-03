@@ -56,6 +56,29 @@ SILENCE_S = 15       # no reading for this long = room offline (3 missed reading
 CHECK_EVERY_S = 5
 
 REQUIRED = ("room", "ts", "co2", "temp", "rh", "occupied", "fan")
+# Plausible ranges for a real sensor; anything outside is treated as a bad reading.
+LIMITS = {"co2": (250, 10000), "temp": (-10.0, 60.0), "rh": (0.0, 100.0)}
+
+
+def check_reading(data, topic_room):
+    """Return None if the reading is usable, otherwise a short reason."""
+    if not isinstance(data, dict):
+        return "not a JSON object"
+    missing = [k for k in REQUIRED if k not in data]
+    if missing:
+        return "missing " + ", ".join(missing)
+    if data["room"] != topic_room:
+        return f"room {data['room']!r} does not match topic {topic_room}"
+    for key in ("ts", "co2", "temp", "rh", "occupied", "fan"):
+        if isinstance(data[key], bool) or not isinstance(data[key], (int, float)):
+            return f"{key} is not a number"
+    for key, (low, high) in LIMITS.items():
+        if not low <= data[key] <= high:
+            return f"{key} {data[key]} outside {low} to {high}"
+    for key in ("occupied", "fan"):
+        if data[key] not in (0, 1):
+            return f"{key} must be 0 or 1"
+    return None
 
 
 def now_ms():
@@ -193,10 +216,13 @@ async def route(client, states, msg):
         topic_room = parts[-1]
         try:
             data = json.loads(msg.payload)
-            if not isinstance(data, dict) or not all(k in data for k in REQUIRED):
-                raise ValueError("missing fields")
-        except ValueError:
-            await send_alert(client, topic_room, "INFO", "bad_payload", 0, "reading could not be parsed")
+        except ValueError:  # includes an empty message and text that is not UTF-8
+            data = None
+            problem = "not valid JSON"
+        else:
+            problem = check_reading(data, topic_room)
+        if problem:
+            await send_alert(client, topic_room, "INFO", "bad_payload", 0, f"reading rejected: {problem}")
             return
         await handle_reading(client, states, topic_room, data)
 
@@ -222,7 +248,12 @@ async def main():
                 watchdog = asyncio.create_task(watch_silence(client, states))
                 try:
                     async for msg in client.messages:
-                        await route(client, states, msg)
+                        try:
+                            await route(client, states, msg)
+                        except aiomqtt.MqttError:
+                            raise
+                        except Exception as err:  # one bad message must never stop the engine
+                            print(f"Skipped a message on {msg.topic.value}: {err!r}")
                 finally:
                     watchdog.cancel()
         except aiomqtt.MqttError as err:
