@@ -7,6 +7,14 @@ Subscribes to metrics/+ and, for every reading:
   - temp > 30 C or RH outside 30-70 % -> comfort WARNING (once, until back in range)
 Between 750 and 850 ppm the fan keeps its state (hysteresis).
 
+Manual hold: it also subscribes to actuators/+/fan. A command with
+"source": "manual" and cmd ON or OFF (from Node-RED) puts that room on
+manual hold, and the fan rules are skipped for it until a manual "AUTO"
+command releases the hold. Alerts (CRITICAL, comfort) still run during a
+hold, and the start and end of each hold are published as INFO alerts of
+type manual_override. Holds are kept in memory only, so restarting the
+rules engine returns every room to automatic control.
+
 Usage (from the rules folder):
     py rules_engine.py
 
@@ -43,6 +51,7 @@ class RoomState:
         self.last_cmd_time = 0.0
         self.critical = False
         self.comfort = False
+        self.manual = None  # None = automatic, "ON" or "OFF" = manual hold
 
 
 async def send_alert(client, room, level, kind, value, msg):
@@ -66,7 +75,9 @@ async def handle_reading(client, states, topic_room, data):
     s = states.setdefault(room, RoomState())
     co2, fan = data["co2"], data["fan"]
 
-    if co2 >= CO2_ON and fan == 0:
+    if s.manual is not None:
+        pass  # manual hold: leave the fan alone, but keep checking the alert rules below
+    elif co2 >= CO2_ON and fan == 0:
         if await send_fan(client, room, s, "ON", f"co2>={CO2_ON}", data["ts"]):
             await send_alert(client, room, "WARNING", "co2_high", co2, f"CO2 above {CO2_ON} ppm")
     elif co2 <= CO2_OFF and fan == 1:
@@ -88,6 +99,28 @@ async def handle_reading(client, states, topic_room, data):
         s.comfort = False
 
 
+async def handle_command(client, states, room, payload):
+    """Track manual holds from commands published on actuators/<room>/fan."""
+    try:
+        cmd = json.loads(payload)
+        action = str(cmd.get("cmd", "")).upper()
+        source = cmd.get("source")
+    except (ValueError, AttributeError):
+        return  # not ours to report; the room itself ignores malformed commands
+    if source != "manual":
+        return  # our own rules commands also arrive here
+    s = states.setdefault(room, RoomState())
+    if action in ("ON", "OFF"):
+        s.manual = action
+        await send_alert(client, room, "INFO", "manual_override", 1 if action == "ON" else 0,
+                         f"Manual hold: fan {action} until released")
+    elif action == "AUTO" and s.manual is not None:
+        s.manual = None
+        s.last_cmd = None  # let the rules act on the very next reading
+        await send_alert(client, room, "INFO", "manual_override", 0,
+                         "Manual hold released, automatic control resumed")
+
+
 async def main():
     load_dotenv()
     tls = aiomqtt.TLSParameters(ca_certs=os.getenv("MQTT_CA")) if os.getenv("MQTT_TLS") == "1" else None
@@ -103,9 +136,14 @@ async def main():
                 tls_params=tls,
             ) as client:
                 await client.subscribe("metrics/+", qos=0)
-                print(f"Rules engine connected to {host}:{port}, watching metrics/+")
+                await client.subscribe("actuators/+/fan", qos=1)
+                print(f"Rules engine connected to {host}:{port}, watching metrics/+ and actuators/+/fan")
                 async for msg in client.messages:
-                    topic_room = msg.topic.value.split("/")[-1]
+                    parts = msg.topic.value.split("/")
+                    if parts[0] == "actuators":
+                        await handle_command(client, states, parts[1], msg.payload)
+                        continue
+                    topic_room = parts[-1]
                     try:
                         data = json.loads(msg.payload)
                         if not isinstance(data, dict) or not all(k in data for k in REQUIRED):

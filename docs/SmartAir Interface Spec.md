@@ -87,7 +87,7 @@ All payloads are flat JSON in UTF-8. Timestamps `ts` are Unix epoch in milliseco
 {"cmd": "ON", "source": "rules", "reason": "co2>=850", "ts": 1764582600187, "ref_ts": 1764582600123}
 ```
 
-- `cmd`: `"ON"` or `"OFF"`
+- `cmd`: `"ON"`, `"OFF"` or `"AUTO"`. `AUTO` is sent only by Node-RED, to release a manual hold; rooms ignore it.
 - `source`: `"rules"` or `"manual"` (Node-RED)
 - `reason`: short free text, for logs
 - `ref_ts`: the `ts` of the reading that triggered the command. The room logs the time it receives the command, and the difference gives the end-to-end latency for the Phase 4 test. Node-RED can leave it out.
@@ -99,7 +99,7 @@ All payloads are flat JSON in UTF-8. Timestamps `ts` are Unix epoch in milliseco
 ```
 
 - `level`: `INFO`, `WARNING` or `CRITICAL`
-- `type`: `co2_high`, `comfort`, `device_offline`, `bad_payload`
+- `type`: `co2_high`, `comfort`, `device_offline`, `bad_payload`, `manual_override`
 - `value`: the reading that caused it, or 0 if none
 
 ### Status: `status/<room>` (retained)
@@ -121,6 +121,7 @@ The fan turns ON at 850 ppm and OFF at 750 ppm; these match the Business Model C
 | Critical CO₂ | CO₂ ≥ 2000 ppm | CRITICAL alert `co2_high` |
 | Energy saving | Room empty and CO₂ ≤ 750 ppm | Fan OFF |
 | Comfort | Temp > 30 °C, or RH < 30 % or > 70 % | WARNING alert `comfort` |
+| Manual hold | Node-RED sends `ON` or `OFF` with `source: manual` | Fan rules skipped for that room until Node-RED sends `AUTO`; CRITICAL and comfort alerts still run; INFO alert `manual_override` at the start and end of the hold |
 | Device health | No telemetry for 15 s (3 missed readings), or status `offline` | WARNING alert `device_offline` |
 
 Between 750 and 850 ppm the fan keeps its current state, which stops it switching on and off around a single threshold.
@@ -177,7 +178,7 @@ Grafana can be built against hand-made data. In MQTTX, connect to `localhost:188
 
 ## Open points
 
-- [ ] Confirm Bashayer owns the Node-RED manual control, or move it to Musharraf
-- [ ] Manual override: does a Node-RED command hold until released, or can the rules engine override it on the next reading?
+- [x] Bashayer owns the Node-RED manual control
+- [x] Manual override: a Node-RED command holds until released with `AUTO` (decided 4 Dec). The rules engine needs read access to `actuators/#` in the ACL.
 - [ ] InfluxDB retention period for the demo bucket (suggest 30 days)
 - [ ] Where the ntfy push alerts are sent from: rules engine directly, or a Node-RED flow on `alerts/+`
