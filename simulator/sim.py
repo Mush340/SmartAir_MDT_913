@@ -178,7 +178,12 @@ async def print_summary(rooms, clock):
         last_published, last_time = stats["published"], now
         fans_on = sum(r.fan for r in rooms)
         lat = stats["latencies"]
-        lat_text = f"median {statistics.median(lat):.0f} ms, max {max(lat):.0f} ms" if lat else "no commands yet"
+        if lat:
+            p95 = statistics.quantiles(lat, n=20, method="inclusive")[18] if len(lat) > 1 else lat[0]
+            lat_text = (f"median {statistics.median(lat):.0f} ms, p95 {p95:.0f} ms, "
+                        f"max {max(lat):.0f} ms (n={len(lat)})")
+        else:
+            lat_text = "no commands in this interval"
         stats["latencies"] = []
         print(f"{fmt_clock(clock.now())}  rooms connected {stats['connected']}/{len(rooms)}  "
               f"readings/s {rate:.1f}  fans on {fans_on}  fan commands {stats['commands']}  "
