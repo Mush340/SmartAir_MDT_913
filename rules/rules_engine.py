@@ -15,6 +15,13 @@ hold, and the start and end of each hold are published as INFO alerts of
 type manual_override. Holds are kept in memory only, so restarting the
 rules engine returns every room to automatic control.
 
+Device health: it also subscribes to status/+. A room is reported with a
+WARNING device_offline alert when its Last Will "offline" status arrives,
+or when no reading has arrived for 15 s (three missed readings). Each room
+alerts once, and an INFO device_offline alert follows when it comes back.
+Retained status messages received at start-up are recorded but not alerted,
+so old Last Wills from an earlier run do not raise false alarms.
+
 Usage (from the rules folder):
     py rules_engine.py
 
@@ -37,6 +44,8 @@ CO2_CRITICAL = 2000
 TEMP_MAX = 30.0
 RH_MIN, RH_MAX = 30.0, 70.0
 RESEND_AFTER_S = 15  # repeat a command if the room still hasn't acted on it
+SILENCE_S = 15       # no reading for this long = room offline (3 missed readings)
+CHECK_EVERY_S = 5
 
 REQUIRED = ("room", "ts", "co2", "temp", "rh", "occupied", "fan")
 
@@ -52,6 +61,9 @@ class RoomState:
         self.critical = False
         self.comfort = False
         self.manual = None  # None = automatic, "ON" or "OFF" = manual hold
+        self.last_seen = None  # monotonic time of the last reading
+        self.offline = False
+        self.alerted = False   # an offline WARNING was sent and not yet cleared
 
 
 async def send_alert(client, room, level, kind, value, msg):
@@ -73,6 +85,8 @@ async def send_fan(client, room, state, action, reason, ref_ts):
 async def handle_reading(client, states, topic_room, data):
     room = data["room"]
     s = states.setdefault(room, RoomState())
+    s.last_seen = time.monotonic()
+    await mark_online(client, room, s)
     co2, fan = data["co2"], data["fan"]
 
     if s.manual is not None:
@@ -99,6 +113,45 @@ async def handle_reading(client, states, topic_room, data):
         s.comfort = False
 
 
+async def mark_online(client, room, s):
+    s.offline = False
+    if s.alerted:
+        s.alerted = False
+        await send_alert(client, room, "INFO", "device_offline", 0, "Room back online")
+
+
+async def mark_offline(client, room, s, why):
+    s.offline = True
+    if not s.alerted:
+        s.alerted = True
+        await send_alert(client, room, "WARNING", "device_offline", 0, why)
+
+
+async def handle_status(client, states, room, payload, retained):
+    """React to the online/offline status each room publishes (offline = its Last Will)."""
+    try:
+        state = str(json.loads(payload).get("state", "")).lower()
+    except (ValueError, AttributeError):
+        return
+    s = states.setdefault(room, RoomState())
+    if retained:
+        s.offline = state == "offline"  # old news from before we started: record it, no alert
+    elif state == "offline":
+        await mark_offline(client, room, s, "Room disconnected (Last Will)")
+    elif state == "online":
+        await mark_online(client, room, s)
+
+
+async def watch_silence(client, states):
+    """Every few seconds, flag rooms that have stopped sending readings."""
+    while True:
+        await asyncio.sleep(CHECK_EVERY_S)
+        now = time.monotonic()
+        for room, s in list(states.items()):
+            if s.last_seen is not None and not s.alerted and now - s.last_seen > SILENCE_S:
+                await mark_offline(client, room, s, f"No reading for {SILENCE_S} s")
+
+
 async def handle_command(client, states, room, payload):
     """Track manual holds from commands published on actuators/<room>/fan."""
     try:
@@ -121,6 +174,25 @@ async def handle_command(client, states, room, payload):
                          "Manual hold released, automatic control resumed")
 
 
+async def route(client, states, msg):
+    """Send each incoming message to the right handler."""
+    parts = msg.topic.value.split("/")
+    if parts[0] == "actuators":
+        await handle_command(client, states, parts[1], msg.payload)
+    elif parts[0] == "status":
+        await handle_status(client, states, parts[1], msg.payload, msg.retain)
+    else:
+        topic_room = parts[-1]
+        try:
+            data = json.loads(msg.payload)
+            if not isinstance(data, dict) or not all(k in data for k in REQUIRED):
+                raise ValueError("missing fields")
+        except ValueError:
+            await send_alert(client, topic_room, "INFO", "bad_payload", 0, "reading could not be parsed")
+            return
+        await handle_reading(client, states, topic_room, data)
+
+
 async def main():
     load_dotenv()
     tls = aiomqtt.TLSParameters(ca_certs=os.getenv("MQTT_CA")) if os.getenv("MQTT_TLS") == "1" else None
@@ -137,22 +209,14 @@ async def main():
             ) as client:
                 await client.subscribe("metrics/+", qos=0)
                 await client.subscribe("actuators/+/fan", qos=1)
-                print(f"Rules engine connected to {host}:{port}, watching metrics/+ and actuators/+/fan")
-                async for msg in client.messages:
-                    parts = msg.topic.value.split("/")
-                    if parts[0] == "actuators":
-                        await handle_command(client, states, parts[1], msg.payload)
-                        continue
-                    topic_room = parts[-1]
-                    try:
-                        data = json.loads(msg.payload)
-                        if not isinstance(data, dict) or not all(k in data for k in REQUIRED):
-                            raise ValueError("missing fields")
-                    except ValueError:
-                        await send_alert(client, topic_room, "INFO", "bad_payload", 0,
-                                         "reading could not be parsed")
-                        continue
-                    await handle_reading(client, states, topic_room, data)
+                await client.subscribe("status/+", qos=1)
+                print(f"Rules engine connected to {host}:{port}, watching metrics/+, actuators/+/fan and status/+")
+                watchdog = asyncio.create_task(watch_silence(client, states))
+                try:
+                    async for msg in client.messages:
+                        await route(client, states, msg)
+                finally:
+                    watchdog.cancel()
         except aiomqtt.MqttError as err:
             print(f"Connection problem ({err}), retrying in 3 s")
             await asyncio.sleep(3)

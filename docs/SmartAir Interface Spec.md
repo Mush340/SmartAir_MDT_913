@@ -179,6 +179,6 @@ Grafana can be built against hand-made data. In MQTTX, connect to `localhost:188
 ## Open points
 
 - [x] Bashayer owns the Node-RED manual control
-- [x] Manual override: a Node-RED command holds until released with `AUTO` (decided 4 Dec). The rules engine needs read access to `actuators/#` in the ACL.
+- [x] Manual override: a Node-RED command holds until released with `AUTO` (decided 4 Dec). The rules engine needs read access to `actuators/#` and `status/#` in the ACL.
 - [ ] InfluxDB retention period for the demo bucket (suggest 30 days)
 - [ ] Where the ntfy push alerts are sent from: rules engine directly, or a Node-RED flow on `alerts/+`
