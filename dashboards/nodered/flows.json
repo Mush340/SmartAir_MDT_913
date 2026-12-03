@@ -7,20 +7,35 @@
   "info": "Fan control, live view and ntfy push alerts"
  },
  {
+  "id": "smartair_tls",
+  "type": "tls-config",
+  "name": "SmartAir CA",
+  "cert": "",
+  "key": "",
+  "ca": "/certs/ca.crt",
+  "certname": "",
+  "keyname": "",
+  "caname": "",
+  "servername": "",
+  "verifyservercert": true,
+  "alpnprotocol": ""
+ },
+ {
   "id": "broker",
   "type": "mqtt-broker",
   "name": "Mosquitto",
   "broker": "mosquitto",
-  "port": "1883",
+  "port": "8883",
   "clientid": "nodered-smartair",
   "autoConnect": true,
-  "usetls": false,
+  "usetls": true,
   "protocolVersion": "4",
   "keepalive": "60",
   "cleansession": true,
   "birthTopic": "",
   "closeTopic": "",
-  "willTopic": ""
+  "willTopic": "",
+  "tls": "smartair_tls"
  },
  {
   "id": "sa_ui_tab",

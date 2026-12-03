@@ -3,19 +3,116 @@
 # Stop it with:
 #   docker compose down
 #
-# For now this runs only the MQTT broker. Telegraf, InfluxDB, Grafana and
-# Node-RED get added here as their own services later.
+# Before the first start, create the broker certificates and passwords once:
+#   py broker/setup_security.py
+# Secrets come from .env (git-ignored). The broker accepts only MQTT over TLS
+# on port 8883, with a login for every client and the ACL in broker/acl.
 
 services:
   mosquitto:
     image: eclipse-mosquitto:2
     container_name: smartair-mosquitto
-    ports:
-      - "1883:1883"
-    volumes:
-      - ./broker/mosquitto.conf:/mosquitto/config/mosquitto.conf:ro
-      - mosquitto-data:/mosquitto/data
     restart: unless-stopped
+    ports:
+      - "8883:8883"
+    volumes:
+      - ./broker:/smartair:ro
+      - mosquitto-data:/mosquitto/data
+    # Copy the config, password file, ACL and certificates into the container
+    # with strict permissions (files shared from Windows look world-readable,
+    # which newer Mosquitto versions refuse), then start the broker.
+    command: >
+      sh -c "mkdir -p /mosquitto/certs &&
+             cp /smartair/mosquitto.conf /smartair/acl /smartair/passwd /mosquitto/config/ &&
+             cp /smartair/certs/ca.crt /smartair/certs/server.crt /smartair/certs/server.key /mosquitto/certs/ &&
+             chown -R mosquitto:mosquitto /mosquitto/config /mosquitto/certs &&
+             chmod 0700 /mosquitto/config/passwd /mosquitto/config/acl /mosquitto/certs/server.key &&
+             exec /usr/sbin/mosquitto -c /mosquitto/config/mosquitto.conf"
+
+  influxdb:
+    image: influxdb:2
+    container_name: smartair-influxdb
+    restart: unless-stopped
+    ports:
+      - "8086:8086"
+    environment:
+      DOCKER_INFLUXDB_INIT_MODE: setup
+      DOCKER_INFLUXDB_INIT_USERNAME: ${INFLUX_ADMIN_USER:-admin}
+      DOCKER_INFLUXDB_INIT_PASSWORD: ${INFLUX_ADMIN_PASSWORD:?set INFLUX_ADMIN_PASSWORD in .env}
+      DOCKER_INFLUXDB_INIT_ORG: ${INFLUX_ORG:-smartair}
+      DOCKER_INFLUXDB_INIT_BUCKET: smartair
+      DOCKER_INFLUXDB_INIT_RETENTION: 30d
+      DOCKER_INFLUXDB_INIT_ADMIN_TOKEN: ${INFLUX_TOKEN:?set INFLUX_TOKEN in .env}
+    volumes:
+      - influxdb-data:/var/lib/influxdb2
+    healthcheck:
+      test: ["CMD", "influx", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  telegraf:
+    image: telegraf:1.32
+    container_name: smartair-telegraf
+    restart: unless-stopped
+    depends_on:
+      influxdb:
+        condition: service_healthy
+      mosquitto:
+        condition: service_started
+    environment:
+      INFLUX_TOKEN: ${INFLUX_TOKEN}
+      INFLUX_ORG: ${INFLUX_ORG:-smartair}
+      MQTT_URL: ssl://mosquitto:8883
+      MQTT_USER: ${TELEGRAF_USER:-telegraf}
+      MQTT_PASS: ${TELEGRAF_PASS:?run broker/setup_security.py first}
+    volumes:
+      - ./storage/telegraf.conf:/etc/telegraf/telegraf.conf:ro
+      - ./broker/certs/ca.crt:/etc/telegraf/ca.crt:ro
+
+  grafana:
+    image: grafana/grafana:11.3.0
+    container_name: smartair-grafana
+    restart: unless-stopped
+    depends_on:
+      - influxdb
+    ports:
+      - "3000:3000"
+    environment:
+      GF_SECURITY_ADMIN_USER: ${GRAFANA_ADMIN_USER:-admin}
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:-admin}
+      GF_DASHBOARDS_MIN_REFRESH_INTERVAL: 1s
+      INFLUX_TOKEN: ${INFLUX_TOKEN}
+      INFLUX_ORG: ${INFLUX_ORG:-smartair}
+    volumes:
+      - grafana-data:/var/lib/grafana
+      - ./dashboards/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./dashboards/grafana/dashboards:/var/lib/grafana/dashboards:ro
+
+  nodered:
+    build: ./dashboards/nodered
+    container_name: smartair-nodered
+    restart: unless-stopped
+    depends_on:
+      - mosquitto
+    ports:
+      - "1880:1880"
+    environment:
+      TZ: Asia/Dubai
+      NTFY_URL: ${NTFY_URL:-https://ntfy.sh}
+      NTFY_TOPIC: ${NTFY_TOPIC:?set NTFY_TOPIC in .env}
+      NTFY_MIN_LEVEL: ${NTFY_MIN_LEVEL:-CRITICAL}
+      NODERED_USER: ${NODERED_USER:-nodered}
+      NODERED_PASS: ${NODERED_PASS:?run broker/setup_security.py first}
+    volumes:
+      - nodered-data:/data
+      - ./dashboards/nodered/flows.json:/data/flows.json
+      - ./dashboards/nodered/flows_cred.json:/data/flows_cred.json
+      - ./dashboards/nodered/settings.js:/data/settings.js:ro
+      - ./broker/certs/ca.crt:/certs/ca.crt:ro
 
 volumes:
   mosquitto-data:
+  influxdb-data:
+  grafana-data:
+  nodered-data:

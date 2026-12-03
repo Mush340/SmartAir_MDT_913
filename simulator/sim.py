@@ -36,6 +36,14 @@ from dotenv import load_dotenv
 
 from room_model import hhmm_to_s, make_room, warm_up
 
+
+def ca_path():
+    """MQTT_CA from .env. A relative path is taken from the repo's top folder."""
+    path = os.getenv("MQTT_CA") or None
+    if path and not os.path.isabs(path):
+        path = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), path)
+    return path
+
 INTERVAL_S = 5.0  # real seconds between readings
 SUMMARY_EVERY_S = 30
 
@@ -64,7 +72,7 @@ def load_config():
     load_dotenv()
     tls = None
     if os.getenv("MQTT_TLS") == "1":
-        tls = aiomqtt.TLSParameters(ca_certs=os.getenv("MQTT_CA"))
+        tls = aiomqtt.TLSParameters(ca_certs=ca_path())
     return {
         "host": os.getenv("MQTT_HOST", "localhost"),
         "port": int(os.getenv("MQTT_PORT", "1883")),

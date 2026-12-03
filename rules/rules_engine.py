@@ -38,6 +38,14 @@ import time
 import aiomqtt
 from dotenv import load_dotenv
 
+
+def ca_path():
+    """MQTT_CA from .env. A relative path is taken from the repo's top folder."""
+    path = os.getenv("MQTT_CA") or None
+    if path and not os.path.isabs(path):
+        path = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), path)
+    return path
+
 CO2_ON = 850
 CO2_OFF = 750
 CO2_CRITICAL = 2000
@@ -195,7 +203,7 @@ async def route(client, states, msg):
 
 async def main():
     load_dotenv()
-    tls = aiomqtt.TLSParameters(ca_certs=os.getenv("MQTT_CA")) if os.getenv("MQTT_TLS") == "1" else None
+    tls = aiomqtt.TLSParameters(ca_certs=ca_path()) if os.getenv("MQTT_TLS") == "1" else None
     host = os.getenv("MQTT_HOST", "localhost")
     port = int(os.getenv("MQTT_PORT", "1883"))
     states = {}

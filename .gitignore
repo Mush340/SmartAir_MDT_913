@@ -3,6 +3,9 @@
 *.key
 *.pem
 broker/passwd
+broker/certs/*.csr
+broker/certs/*.ext
+broker/certs/*.srl
 
 # Python
 __pycache__/

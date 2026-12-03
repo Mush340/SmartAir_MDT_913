@@ -27,6 +27,14 @@ from dotenv import load_dotenv
 from matplotlib.animation import FuncAnimation
 from matplotlib.patches import FancyBboxPatch
 
+
+def ca_path():
+    """MQTT_CA from .env. A relative path is taken from the repo's top folder."""
+    path = os.getenv("MQTT_CA") or None
+    if path and not os.path.isabs(path):
+        path = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), path)
+    return path
+
 CO2_ON, CO2_OFF = 850, 750
 STALE_S = 15
 COLOURS = {"good": "#2e9e5b", "watch": "#e3a21a", "high": "#d64541", "stale": "#9aa0a6"}
@@ -78,7 +86,7 @@ client = mqtt.Client(mqtt.CallbackAPIVersion.VERSION2, client_id=f"floorplan-{uu
 if os.getenv("VIEWER_USER"):
     client.username_pw_set(os.getenv("VIEWER_USER"), os.getenv("VIEWER_PASS"))
 if os.getenv("MQTT_TLS") == "1":
-    client.tls_set(ca_certs=os.getenv("MQTT_CA"))
+    client.tls_set(ca_certs=ca_path())
 client.on_connect = on_connect
 client.on_disconnect = on_disconnect
 client.on_message = on_message

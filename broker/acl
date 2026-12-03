@@ -1,0 +1,36 @@
+# SmartAir broker access control list (Mosquitto acl_file).
+# Every client logs in with its own username; anonymous access is disabled.
+
+# Room nodes: the username is the room ID (R001 ... R200), so %u limits
+# each room to its own readings, its own status (and Last Will) and its own fan.
+pattern write metrics/%u
+pattern write status/%u
+pattern read actuators/%u/fan
+
+# Rules engine: reads every reading, status and fan command (manual holds),
+# sends fan commands and alerts.
+user rules
+topic read metrics/+
+topic read status/+
+topic readwrite actuators/+/fan
+topic write alerts/+
+
+# Telegraf: stores readings, alerts and status in InfluxDB.
+user telegraf
+topic read metrics/+
+topic read alerts/+
+topic read status/+
+
+# Node-RED: live view, alert list and manual fan buttons.
+user nodered
+topic read metrics/+
+topic read alerts/+
+topic write actuators/+/fan
+
+# Floor-plan window: readings only.
+user viewer
+topic read metrics/+
+
+# Read-only account for watching all traffic (watch.bat, MQTTX debugging).
+user monitor
+topic read #
