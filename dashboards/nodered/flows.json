@@ -1366,11 +1366,39 @@
   ]
  },
  {
+  "id": "b_auto",
+  "type": "ui_button",
+  "z": "tab1",
+  "name": "AUTO",
+  "group": "g_ctl",
+  "order": 4,
+  "width": 6,
+  "height": 1,
+  "passthru": false,
+  "label": "AUTO",
+  "tooltip": "",
+  "color": "",
+  "bgcolor": "#27ae60",
+  "className": "",
+  "icon": "",
+  "payload": "auto",
+  "payloadType": "str",
+  "topic": "fan",
+  "topicType": "str",
+  "x": 120,
+  "y": 580,
+  "wires": [
+   [
+    "f_cmd"
+   ]
+  ]
+ },
+ {
   "id": "f_cmd",
   "type": "function",
   "z": "tab1",
   "name": "build fan command",
-  "func": "// Spec format: {\"cmd\":\"ON\"|\"OFF\",\"source\":\"manual\",\"reason\":...,\"ts\":ms}  (ref_ts left out)\nconst room = flow.get('room');\nif (!room) return [null, {payload: 'Select a room first'}];\nconst action = Number(msg.payload) === 1 ? 'ON' : 'OFF';\nconst out = {\n  topic: 'actuators/' + room + '/fan',\n  payload: JSON.stringify({cmd: action, source: 'manual', reason: 'Node-RED manual', ts: Date.now()}),\n  qos: 1, retain: false\n};\nreturn [out, {payload: 'Sent fan ' + action + ' to ' + room + ' at ' + new Date().toLocaleTimeString()}];",
+  "func": "// Spec format: {\"cmd\":\"ON\"|\"OFF\"|\"AUTO\",\"source\":\"manual\",\"reason\":...,\"ts\":ms}  (ref_ts left out)\nconst room = flow.get('room');\nif (!room) return [null, {payload: 'Select a room first'}];\nconst action = msg.payload === 'auto' ? 'AUTO' : (Number(msg.payload) === 1 ? 'ON' : 'OFF');\nconst out = {\n  topic: 'actuators/' + room + '/fan',\n  payload: JSON.stringify({cmd: action, source: 'manual', reason: 'Node-RED manual', ts: Date.now()}),\n  qos: 1, retain: false\n};\nreturn [out, {payload: 'Sent fan ' + action + ' to ' + room + ' at ' + new Date().toLocaleTimeString()}];",
   "outputs": 2,
   "noerr": 0,
   "initialize": "",
@@ -1432,7 +1460,7 @@
   "height": 2,
   "name": "Override note",
   "label": "Note",
-  "format": "The rules engine may overwrite a manual command on the next reading (open point with Musharraf).",
+  "format": "FAN ON/OFF holds the fan until AUTO is pressed. Alerts still run during a hold.",
   "layout": "col-center",
   "className": "",
   "x": 600,
