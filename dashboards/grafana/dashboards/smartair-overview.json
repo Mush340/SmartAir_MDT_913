@@ -194,10 +194,14 @@
        },
        {
         "color": "orange",
-        "value": 850
+        "value": 750
        },
        {
         "color": "red",
+        "value": 850
+       },
+       {
+        "color": "dark-red",
         "value": 2000
        }
       ]
@@ -455,10 +459,14 @@
           },
           {
            "color": "orange",
-           "value": 850
+           "value": 750
           },
           {
            "color": "red",
+           "value": 850
+          },
+          {
+           "color": "dark-red",
            "value": 2000
           }
          ]
@@ -1123,15 +1131,27 @@
      "color": {
       "mode": "thresholds"
      },
-    "thresholds": {
-    "mode": "absolute",
-    "steps": [
-        {"color": "green", "value": null},
-        {"color": "orange", "value": 750},
-        {"color": "red", "value": 850},
-        {"color": "dark-red", "value": 2000}
-    ]
-    }
+     "thresholds": {
+      "mode": "absolute",
+      "steps": [
+       {
+        "color": "green",
+        "value": null
+       },
+       {
+        "color": "orange",
+        "value": 750
+       },
+       {
+        "color": "red",
+        "value": 850
+       },
+       {
+        "color": "dark-red",
+        "value": 2000
+       }
+      ]
+     }
     },
     "overrides": []
    },
